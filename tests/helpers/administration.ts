@@ -1,6 +1,6 @@
 ﻿import type { Locator, Page } from '@playwright/test';
 import { resolve } from 'node:path';
-import { expect } from './test';
+import { expect, test } from './test';
 import { bootstrapData, administrationData as data } from './bootstrap-data';
 import { rememberCreated, requireOwned, saveOwned } from './owned';
 import { AdministrationJournal, type AdministrationIds } from './administration-journal';
@@ -95,12 +95,35 @@ async function projectAccess(page: Page, state: AdministrationState, kind: 'user
   const cell = form.locator(`tr[id="${state.ids[kind]}"]`).locator('td').first();
   await expect(cell).toBeVisible();
   if (!await cell.evaluate(el => el.classList.contains('check'))) await cell.click();
+  await expect(cell, 'Перед сохранением доступ должен быть включён').toHaveClass(/\bcheck\b/);
   const saved = page.waitForResponse(r => new URL(r.url()).pathname === `/save_project_on_${plural}/` && r.request().method() === 'POST');
   await form.locator('#form_ok').click();
-  expect((await (await saved).json()).error).toBeFalsy();
-  await list(page, 'project');
-  await page.locator(`#table_option tr[rec_id="${state.ids.project}"] td.${kind}`).click();
-  await expect(cell).toHaveClass(/\bcheck\b/);
+  const response = await saved;
+  const request = JSON.parse(response.request().postData()!);
+  const entry = request.data.find((item: Record<string, unknown>) => item[`${kind}_id`] === state.ids[kind]);
+  const diagnostic = {
+    kind, projectId: state.ids.project, targetId: state.ids[kind],
+    sent: { projectIncluded: request.ids.includes(state.ids.project), enabled: entry?.is ?? null },
+    saveStatus: response.status(), readStatus: null as number | null, savedClass: null as string | null,
+  };
+  try {
+    expect(response.ok()).toBe(true);
+    expect((await response.json()).error).toBeFalsy();
+    expect(diagnostic.sent, 'Запрос должен включать доступ к созданному проекту').toEqual({ projectIncluded: true, enabled: 1 });
+    await expect(form).toBeHidden();
+    await list(page, 'project');
+    const loaded = page.waitForResponse(r => new URL(r.url()).pathname === `/edit_project_on_${plural}/` && r.request().method() === 'POST');
+    await page.locator(`#table_option tr[rec_id="${state.ids.project}"] td.${kind}`).click();
+    const fresh = await loaded;
+    diagnostic.readStatus = fresh.status();
+    expect(fresh.ok()).toBe(true);
+    await fresh.finished();
+    await expect(cell).toBeVisible();
+    await expect(cell, 'Доступ включён при сохранении, но выключен после повторного открытия').toHaveClass(/\bcheck\b/);
+  } finally {
+    diagnostic.savedClass = await cell.getAttribute('class', { timeout: 1000 }).catch(() => null);
+    await test.info().attach(`Доступ к проекту — ${plural}`, { body: JSON.stringify(diagnostic, null, 2), contentType: 'application/json' });
+  }
   await form.locator('#form_cancel').click();
 }
 
