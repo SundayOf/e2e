@@ -14,8 +14,8 @@ export const bootstrapData = {
 };
 
 export const administrationData = {
-  project: 'Проверка доступа', group: 'Операторы проверки',
-  login: 'e2e_operator', password: bootstrapData.password, name: 'Оператор проверки',
+  project: 'Проверка_доступа', group: 'Операторы_проверки',
+  login: 'e2e_operator', password: bootstrapData.password, name: 'Оператор_проверки',
 };
 
 export async function testIdentity(page: Page, kind: 'user' | 'group'): Promise<string> {
