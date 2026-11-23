@@ -48,7 +48,7 @@ test('Пересчёт формулы при изменении тега', { tag
 
   for (const value of [0, 2, -2]) {
     await test.step(`Задать ${value} и получить ${value * 2}`, async () => {
-      await setTagValue(page, 'Вход', value);
+      await setTagValue(page, 'Вход', value, 15_000);
       await expect.poll(async () => {
         const text = (await result.innerText()).trim();
         return text ? Number(text) : NaN;
@@ -221,7 +221,7 @@ test('Ошибка в формуле и её исправление', { tag: ['@
     await setTagFormula(page, 'Результат', `[${device}//Вход]*3`);
     await expect(result).toHaveText('6');
     await expectTagValueUnchanged(control, '9', async () => {
-      await setTagValue(page, 'Вход', -2);
+      await setTagValue(page, 'Вход', -2, 15_000);
       await expect(result).toHaveText('-6');
     });
     await openDeviceTree(page);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ensureProject, openProject, projectName, signIn, signOut, testUser } from './helpers/scada';
+import { currentUser, ensureProject, openProject, projectName, signIn, signOut } from './helpers/scada';
 
 test('Выход из системы', { tag: ['@access', '@base'] }, async ({ page }) => {
   await signIn(page);
@@ -34,7 +34,7 @@ test('Закрытие доступа к проектам и пользоват�
   const usersUrl = (await usersLoaded).url();
   const resources = [
     { url: projectsUrl, marker: `fn="${projectName}"` },
-    { url: usersUrl, marker: `fl="${testUser().toLowerCase()}"` },
+    { url: usersUrl, marker: `fl="${currentUser().toLowerCase()}"` },
   ];
   const headers = { 'X-Requested-With': 'XMLHttpRequest', 'Cache-Control': 'no-store' };
   for (const { url, marker } of resources) {

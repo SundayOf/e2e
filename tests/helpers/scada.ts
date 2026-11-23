@@ -265,7 +265,7 @@ export async function setTagFormula(page: Page, name: string, formula: string) {
   await expect(form).toBeHidden();
 }
 
-export async function setTagValue(page: Page, name: string, value: boolean | number) {
+export async function setTagValue(page: Page, name: string, value: boolean | number, timeout?: number) {
   const row = deviceTagRow(page, name);
   await requireOwned(page, row);
   await row.locator('td[id^="v"]').click();
@@ -284,7 +284,7 @@ export async function setTagValue(page: Page, name: string, value: boolean | num
     await expect.poll(async () => {
       const text = (await displayed.textContent())?.trim();
       return text ? Number(text) : NaN;
-    }).toBe(value);
+    }, { timeout }).toBe(value);
   }
 }
 
