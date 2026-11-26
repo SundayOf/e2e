@@ -3,12 +3,14 @@ import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { createRequire } from 'node:module';
+import { setTimeout } from 'node:timers/promises';
 import { createReportServer } from './report-server.mjs';
 import { acquireLock } from './report-history.mjs';
 
-async function fixture(t) {
+async function fixture(t, runner) {
   const root = mkdtempSync(join(tmpdir(), 'report-api-'));
-  const server = createReportServer({ root });
+  const server = createReportServer({ root, runner });
   await new Promise(accept => server.listen(0, '127.0.0.1', accept));
   const base = `http://127.0.0.1:${server.address().port}`;
   t.after(async () => {
@@ -32,6 +34,90 @@ function seed(root, n) {
   writeFileSync(join(dir, 'html', 'index.html'), '<h1>Отчёт</h1>');
   return { id, dir };
 }
+
+test('The launcher exposes role catalogs and requires authorized starts', async t => {
+  const starts = [];
+  const stops = [];
+  const { root, base, post } = await fixture(t, {
+    catalog: async options => ({ version: 'version-one', role: options.role, cases: [{ id: 'one', title: 'Проверка входа' }] }),
+    state: () => ({ status: 'idle', output: '' }),
+    start: async data => { starts.push(data); return { status: 'running', runId: 'example' }; },
+    stop: async data => { stops.push(data); return { status: 'stopping', runId: data.runId }; },
+  });
+  const catalogResponse = await fetch(`${base}/api/catalog?role=admin`);
+  const catalog = await catalogResponse.json();
+  assert.equal(catalog.role, 'admin');
+  assert.equal((await fetch(`${base}/api/catalog?role=admin`, { headers: { 'If-None-Match': catalogResponse.headers.get('etag') } })).status, 304);
+  assert.equal((await (await fetch(`${base}/api/runner`)).json()).status, 'idle');
+  const bootstrap = await (await fetch(`${base}/api/bootstrap`)).json();
+  assert.deepEqual(bootstrap.catalogs.admin, catalog);
+  assert.equal(Object.hasOwn(bootstrap, 'guide'), false);
+  assert.equal((await post('run', { ids: ['one'] }, { Origin: 'http://example.com' })).status, 403);
+  assert.equal(starts.length, 0);
+  const data = { version: catalog.version, role: 'user', ids: ['one'] };
+  assert.equal((await post('run', data)).status, 200);
+  assert.deepEqual(starts, [data]);
+  assert.equal((await post('stop', { runId: 'example' }, { Origin: 'http://example.com' })).status, 403);
+  assert.equal((await post('stop', { runId: 'example' }, { 'X-Report-Token': 'wrong' })).status, 403);
+  assert.equal(stops.length, 0);
+  const release = await acquireLock(root);
+  try { assert.equal((await post('stop', { runId: 'example' })).status, 200); }
+  finally { await release(); }
+  assert.deepEqual(stops, [{ runId: 'example' }]);
+});
+
+test('Managed raw artifacts have safe downloads, a local trace viewer and a streamed archive', async t => {
+  const { root, base, post } = await fixture(t);
+  const run = seed(root, 10);
+  rmSync(join(run.dir, 'html'), { recursive: true });
+  mkdirSync(join(run.dir, 'results', 'login'), { recursive: true });
+  mkdirSync(join(run.dir, 'results', '.playwright-artifacts'), { recursive: true });
+  writeFileSync(join(run.dir, 'results', 'login', 'trace.zip'), 'trace');
+  writeFileSync(join(run.dir, 'results', 'login', 'error-context.md'), '<script>unsafe</script>');
+  writeFileSync(join(run.dir, 'results', '.playwright-artifacts', 'frame.jpeg'), 'frame');
+  const initial = await (await fetch(`${base}/api/storage`)).json();
+  assert.equal(initial.state.runs[0].bytes, null);
+  assert.equal((await post('storage/recalculate', {}, { 'X-Report-Token': 'wrong' })).status, 403);
+  assert.equal((await post('storage/recalculate', {})).status, 202);
+  let data;
+  const deadline = Date.now() + 5000;
+  do {
+    data = (await (await fetch(`${base}/api/storage`)).json()).state;
+    if (data.storageComplete) break;
+    await setTimeout(20);
+  } while (Date.now() < deadline);
+  assert.equal(data.storageComplete, true);
+  const result = data.runs.find(item => item.id === run.id);
+  assert.equal(result.artifacts.length, 2);
+  const trace = result.artifacts.find(file => file.name.endsWith('trace.zip'));
+  const file = await fetch(`${base}${trace.url}`);
+  assert.equal(file.status, 200);
+  assert.equal(await file.text(), 'trace');
+  assert.equal(file.headers.get('content-security-policy'), 'sandbox');
+  assert.match(file.headers.get('content-disposition'), /^attachment;/);
+  const viewer = await fetch(`${base}${trace.traceUrl}`);
+  assert.equal(viewer.status, 200);
+  assert.match(await viewer.text(), /<html/);
+  const archive = await fetch(`${base}${result.artifactArchiveUrl}`);
+  assert.equal(archive.status, 200);
+  assert.equal(archive.headers.get('content-type'), 'application/zip');
+  const { yauzl } = createRequire(import.meta.url)('playwright-core/lib/utilsBundle');
+  const bytes = Buffer.from(await archive.arrayBuffer());
+  const zip = await new Promise((accept, reject) => yauzl.fromBuffer(bytes, { lazyEntries: true }, (error, reader) => error ? reject(error) : accept(reader)));
+  const names = [];
+  await new Promise((accept, reject) => {
+    zip.on('entry', entry => { names.push(entry.fileName); zip.readEntry(); });
+    zip.on('error', reject);
+    zip.on('end', accept);
+    zip.readEntry();
+  });
+  assert.deepEqual(names.sort(), ['.playwright-artifacts/frame.jpeg', 'login/error-context.md', 'login/trace.zip']);
+  assert.equal(existsSync(join(run.dir, 'artifacts.zip')), false);
+  assert.equal((await fetch(`${base}/runs/${run.id}/artifacts/private.txt`)).status, 404);
+  assert.notEqual((await fetch(`${base}/runs/${run.id}/artifacts/%2e%2e%2frun.json`)).status, 200);
+  assert.notEqual((await fetch(`${base}/trace/%2e%2e%2fpackage.json`)).status, 200);
+  assert.equal((await fetch(`${base}/runs/20261114T000000000Z-ffffffff/artifacts.zip`)).status, 404);
+});
 
 test('The API saves settings and requires a current cleanup preview', async t => {
   const { root, post, state } = await fixture(t);

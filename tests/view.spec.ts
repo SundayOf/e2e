@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   await openProject(page, projectName);
 });
 
-test('Поиск мнемосхемы', { tag: ['@mnemonic', '@base'] }, async ({ page, onCleanup }) => {
+test('Поиск мнемосхемы', { tag: ['@mnemonic', '@base', '@case-0097'] }, async ({ page, onCleanup }) => {
   const name = 'FilterTest';
   const row = page.locator('#table_option tr[fn="filtertest"]');
   await page.locator('[title="Мнемосхемы"]').click();
@@ -34,7 +34,7 @@ test('Поиск мнемосхемы', { tag: ['@mnemonic', '@base'] }, async (
   await expect(page.locator('#table_option tr[fn="индикаторы"]')).toBeVisible();
 });
 
-test('Скрытие и показ легенды тренда', { tag: ['@trend', '@base'] }, async ({ page, onCleanup }) => {
+test('Скрытие и показ легенды тренда', { tag: ['@trend', '@base', '@case-0098'] }, async ({ page, onCleanup }) => {
   const name = 'TrendUiLegend';
   onCleanup(async () => {
     await removeOperatorTrend(page, name);
@@ -47,7 +47,7 @@ test('Скрытие и показ легенды тренда', { tag: ['@trend
   await expect(page.locator('#vis_legend .title_it')).toHaveText('Level');
 });
 
-test('Переключение тренда между архивом и онлайн', { tag: ['@trend', '@base'] }, async ({ page, onCleanup }) => {
+test('Переключение тренда между архивом и онлайн', { tag: ['@trend', '@base', '@case-0099'] }, async ({ page, onCleanup }) => {
   const name = 'TrendUiOnline';
   onCleanup(async () => {
     await removeOperatorTrend(page, name);
@@ -61,7 +61,7 @@ test('Переключение тренда между архивом и онл�
   await expect(mode).toHaveClass(/cplay/);
 });
 
-test('Создание, изменение и удаление компоновщика', { tag: ['@layout', '@base'] }, async ({ page, onCleanup }) => {
+test('Создание, изменение и удаление компоновщика', { tag: ['@layout', '@base', '@case-0100'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const title = 'Компоновщики';
   const form = page.locator('#form_edit_linker');
@@ -119,7 +119,7 @@ test('Создание, изменение и удаление компонов�
   await expect(viewRow(page, edited)).toHaveCount(0);
 });
 
-test('Создание, изменение и удаление отключённой камеры', { tag: ['@camera', '@base'] }, async ({ page, onCleanup }) => {
+test('Создание, изменение и удаление отключённой камеры', { tag: ['@camera', '@base', '@case-0101'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const title = 'Камеры IP';
   const form = page.locator('#form_edit_camera');
@@ -159,7 +159,7 @@ test('Создание, изменение и удаление отключён�
   await expect(viewRow(page, edited)).toHaveCount(0);
 });
 
-test('Создание, изменение и удаление карты', { tag: ['@map', '@base'] }, async ({ page, onCleanup }) => {
+test('Создание, изменение и удаление карты', { tag: ['@map', '@base', '@case-0102'] }, async ({ page, onCleanup }) => {
   const title = 'Карты';
   const form = page.locator('#form_edit_map');
   const original = 'MapTest';

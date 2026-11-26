@@ -14,7 +14,7 @@ type Archive = {
   sections: { trends: { id: string; type_value: number; values: Point[] }[] }[];
 };
 
-test('Запись значений в архив и просмотр на тренде', { tag: ['@trend', '@trn05', '@base'] }, async ({ page, onCleanup }) => {
+test('Запись значений в архив и просмотр на тренде', { tag: ['@trend', '@trn05', '@base', '@case-0088'] }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
   const name = 'Архив трёх значений';
   const device = `${name}Device`;

@@ -18,7 +18,7 @@ type TrendWindow = {
   renderProbe?: { original: Original; calls: Draw[]; labels: Label[] };
 };
 
-test('Вид линий, заливка, сглаживание и подписи тренда', { tag: ['@trend', '@trn09', '@base'] }, async ({ page, onCleanup }) => {
+test('Вид линий, заливка, сглаживание и подписи тренда', { tag: ['@trend', '@trn09', '@base', '@case-0092'] }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
   const name = 'Вид архивного ряда';
   const device = `${name}Device`;

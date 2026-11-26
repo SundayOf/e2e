@@ -49,7 +49,7 @@ async function closeTableForms(page: Page) {
   }
 }
 
-test('Обновление значений в открытой таблице тегов', { tag: ['@tags', '@tagtable', '@tbl05', '@base'] }, async ({ page, context, onCleanup }) => {
+test('Обновление значений в открытой таблице тегов', { tag: ['@tags', '@tagtable', '@tbl05', '@base', '@case-0080'] }, async ({ page, context, onCleanup }) => {
   test.setTimeout(120_000);
   const device = 'Данные таблицы';
   const name = 'Таблица текущих значений';
@@ -114,7 +114,7 @@ test('Обновление значений в открытой таблице �
   }
 });
 
-test('Замена тега в строке таблицы', { tag: ['@tags', '@tagtable', '@tbl03', '@base'] }, async ({ page, context, onCleanup }) => {
+test('Замена тега в строке таблицы', { tag: ['@tags', '@tagtable', '@tbl03', '@base', '@case-0081'] }, async ({ page, context, onCleanup }) => {
   test.setTimeout(120_000);
   const device = 'Источники таблицы';
   const name = 'Таблица замены источника';
@@ -209,7 +209,7 @@ test('Замена тега в строке таблицы', { tag: ['@tags', '@
   });
 });
 
-test('Удаление одной строки из таблицы тегов', { tag: ['@tags', '@tagtable', '@tbl04', '@base'] }, async ({ page, context, onCleanup }) => {
+test('Удаление одной строки из таблицы тегов', { tag: ['@tags', '@tagtable', '@tbl04', '@base', '@case-0082'] }, async ({ page, context, onCleanup }) => {
   test.setTimeout(120_000);
   const device = 'Строки таблицы';
   const name = 'Таблица удаления строки';
@@ -305,7 +305,7 @@ test('Удаление одной строки из таблицы тегов', 
   });
 });
 
-test('Переименование таблицы тегов', { tag: ['@tags', '@tagtable', '@tbl02', '@base'] }, async ({ page, context, onCleanup }) => {
+test('Переименование таблицы тегов', { tag: ['@tags', '@tagtable', '@tbl02', '@base', '@case-0083'] }, async ({ page, context, onCleanup }) => {
   test.setTimeout(120_000);
   const device = 'Имя таблицы';
   const originalName = 'Таблица до переименования';
@@ -406,7 +406,7 @@ test('Переименование таблицы тегов', { tag: ['@tags', 
   });
 });
 
-test('Удаление тега из таблицы без замены одноимённым', { tag: ['@tags', '@tagtable', '@tbl07', '@base'] }, async ({ page, context, onCleanup }) => {
+test('Удаление тега из таблицы без замены одноимённым', { tag: ['@tags', '@tagtable', '@tbl07', '@base', '@case-0084'] }, async ({ page, context, onCleanup }) => {
   test.setTimeout(120_000);
   const device = 'Отсутствующий источник';
   const name = 'Таблица без источника';

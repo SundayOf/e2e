@@ -10,16 +10,16 @@ test.beforeEach(async ({ page }) => {
 });
 
 const lists = [
-  { title: 'Группы', add: "os.groups_users.edit('')", tag: '@access' },
-  { title: 'Пользователи', add: "os.users.edit('')", tag: '@access' },
-  { title: 'Драйверы', add: "os.drivers.edit('')", tag: '@project' },
-  { title: 'Мнемосхемы', add: "os.mnemonics.edit('-')", tag: '@mnemonic' },
-  { title: 'Аварии', add: "os.alarms.edit('-')", tag: '@alarm' },
-  { title: 'Тренды', add: "os.trends.main.edit('-')", tag: '@trend' },
+  { caseId: 'case-0032', title: 'Группы', add: "os.groups_users.edit('')", tag: '@access' },
+  { caseId: 'case-0033', title: 'Пользователи', add: "os.users.edit('')", tag: '@access' },
+  { caseId: 'case-0034', title: 'Драйверы', add: "os.drivers.edit('')", tag: '@project' },
+  { caseId: 'case-0035', title: 'Мнемосхемы', add: "os.mnemonics.edit('-')", tag: '@mnemonic' },
+  { caseId: 'case-0036', title: 'Аварии', add: "os.alarms.edit('-')", tag: '@alarm' },
+  { caseId: 'case-0037', title: 'Тренды', add: "os.trends.main.edit('-')", tag: '@trend' },
 ] as const;
 
-for (const { title, add, tag } of lists) {
-  test(`${title}: список и кнопка добавления`, { tag: [tag, '@base'] }, async ({ page }) => {
+for (const { caseId, title, add, tag } of lists) {
+  test(`${title}: список и кнопка добавления`, { tag: [tag, '@base', `@${caseId}`] }, async ({ page }) => {
     await page.locator(`#panel_right [title="${title}"]`).click();
     await expect(page.locator('#header_main > div:first-child')).toContainText(title);
     await expect(page.locator('#header_main #count_data')).toHaveText(/^\d+$/);
@@ -29,17 +29,17 @@ for (const { title, add, tag } of lists) {
 }
 
 const emptyLists = [
-  { title: 'Таблицы тегов', add: "os.tags.table.edit('-')", form: '#form_edit_table_tags', formTitle: 'Добавить таблицу тегов', tag: '@tags' },
-  { title: 'Триггеры', add: "os.tags.links.edit('-')", form: '#form_edit_link_tag_value', formTitle: 'Добавить триггер', tag: '@trigger' },
-  { title: 'Компоновщики', add: "os.linkers.edit('-')", form: '#form_edit_linker', formTitle: 'Добавить компоновщик', tag: '@layout' },
-  { title: 'Отчеты', add: "os.reports.edit('-')", form: '#form_edit_report', formTitle: 'Добавить отчет', tag: '@jobs' },
-  { title: 'Планировщики', add: "os.planners.edit('-')", form: '#form_edit_planner', formTitle: 'Добавить планировщик', tag: '@jobs' },
-  { title: 'Камеры IP', heading: 'Камеры', add: "os.cameras.edit('-')", form: '#form_edit_camera', formTitle: 'Добавить камеру', tag: '@camera' },
-  { title: 'Карты', add: "os.maps.edit('-')", form: '#form_edit_map', formTitle: 'Добавить карту', tag: '@map' },
+  { caseId: 'case-0038', title: 'Таблицы тегов', add: "os.tags.table.edit('-')", form: '#form_edit_table_tags', formTitle: 'Добавить таблицу тегов', tag: '@tags' },
+  { caseId: 'case-0039', title: 'Триггеры', add: "os.tags.links.edit('-')", form: '#form_edit_link_tag_value', formTitle: 'Добавить триггер', tag: '@trigger' },
+  { caseId: 'case-0040', title: 'Компоновщики', add: "os.linkers.edit('-')", form: '#form_edit_linker', formTitle: 'Добавить компоновщик', tag: '@layout' },
+  { caseId: 'case-0041', title: 'Отчеты', add: "os.reports.edit('-')", form: '#form_edit_report', formTitle: 'Добавить отчет', tag: '@jobs' },
+  { caseId: 'case-0042', title: 'Планировщики', add: "os.planners.edit('-')", form: '#form_edit_planner', formTitle: 'Добавить планировщик', tag: '@jobs' },
+  { caseId: 'case-0043', title: 'Камеры IP', heading: 'Камеры', add: "os.cameras.edit('-')", form: '#form_edit_camera', formTitle: 'Добавить камеру', tag: '@camera' },
+  { caseId: 'case-0044', title: 'Карты', add: "os.maps.edit('-')", form: '#form_edit_map', formTitle: 'Добавить карту', tag: '@map' },
 ] as const;
 
-for (const { title, add, form, formTitle, tag, ...rest } of emptyLists) {
-  test(`${title}: отмена добавления`, { tag: [tag, '@base'] }, async ({ page }) => {
+for (const { caseId, title, add, form, formTitle, tag, ...rest } of emptyLists) {
+  test(`${title}: отмена добавления`, { tag: [tag, '@base', `@${caseId}`] }, async ({ page }) => {
     await page.locator(`#panel_right [title="${title}"]`).click();
     await expect(page.locator('#header_main > div:first-child')).toContainText('heading' in rest ? rest.heading : title);
     const count = page.locator('#header_main #count_data');
@@ -57,7 +57,7 @@ for (const { title, add, form, formTitle, tag, ...rest } of emptyLists) {
   });
 }
 
-test('Отображение устройства в дереве проекта', { tag: ['@project', '@base'] }, async ({ page, onCleanup }) => {
+test('Отображение устройства в дереве проекта', { tag: ['@project', '@base', '@case-0045'] }, async ({ page, onCleanup }) => {
   const name = 'MenuTreeDevice';
   onCleanup(async () => {
     await deleteVirtualDeviceIfPresent(page, name);
@@ -69,7 +69,7 @@ test('Отображение устройства в дереве проекта
   await expect(page.locator('#panel_main2 #main .devices_tree_title').filter({ hasText: name })).toBeVisible();
 });
 
-test('Открытие схемы в редакторе и из меню', { tag: ['@menu', '@base'] }, async ({ page, onCleanup }) => {
+test('Открытие схемы в редакторе и из меню', { tag: ['@menu', '@base', '@case-0046'] }, async ({ page, onCleanup }) => {
   const target = 'MenuViewTarget';
   const link = 'MenuView';
   const row = page.locator('#panel_main2 #main .devices_tree_title').filter({ hasText: /^MenuView$/ });
@@ -95,7 +95,7 @@ test('Открытие схемы в редакторе и из меню', { tag
   await expect(page.locator('#main > svg#my_svg')).toBeVisible();
 });
 
-test('Доступ к резервным копиям', { tag: ['@files', '@backup', '@base'] }, async ({ page }) => {
+test('Доступ к резервным копиям', { tag: ['@files', '@backup', '@base', '@case-0047'] }, async ({ page }) => {
   const entry = page.locator('#panel_right [title="Резервные копии"]');
   if (!isAdminRun()) {
     await expect(entry, 'Обычному пользователю пункт резервных копий недоступен').toHaveCount(0);
@@ -106,13 +106,13 @@ test('Доступ к резервным копиям', { tag: ['@files', '@back
   await expect(page.locator('#table_option')).toBeVisible();
 });
 
-test('Открытие файлового менеджера', { tag: ['@files', '@base'] }, async ({ page }) => {
+test('Открытие файлового менеджера', { tag: ['@files', '@base', '@case-0048'] }, async ({ page }) => {
   await page.locator('#panel_right [title="Файловый менеджер"]').click();
   await expect(page.locator('#header_main > div:first-child')).toHaveText('Файловый менеджер');
   await expect(page.locator('#panel_main2 #main')).toBeVisible();
 });
 
-test('Доступ к настройкам', { tag: ['@menu', '@settings', '@base'] }, async ({ page }) => {
+test('Доступ к настройкам', { tag: ['@menu', '@settings', '@base', '@case-0049'] }, async ({ page }) => {
   const entry = page.locator('#panel_right [title="Настройки"]');
   if (!isAdminRun()) {
     await expect(entry, 'Обычному пользователю пункт настроек недоступен').toHaveCount(0);
@@ -126,7 +126,7 @@ test('Доступ к настройкам', { tag: ['@menu', '@settings', '@bas
   await expect(form).toBeHidden();
 });
 
-test('Доступ к окну «О программе»', { tag: ['@menu', '@about', '@base'] }, async ({ page }) => {
+test('Доступ к окну «О программе»', { tag: ['@menu', '@about', '@base', '@case-0050'] }, async ({ page }) => {
   const entry = page.locator('#panel_right [title="О программе"]');
   if (!isAdminRun()) {
     await expect(entry, 'Обычному пользователю пункт «О программе» недоступен').toHaveCount(0);

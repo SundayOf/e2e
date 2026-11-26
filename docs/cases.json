@@ -1,0 +1,4299 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "case-0001",
+      "section": "access",
+      "purposes": [
+        "functional"
+      ],
+      "description": "После выхода повторное открытие ссылки на проект показывает страницу входа.",
+      "cleanup": "Сеанс завершён выходом из системы.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Пользователь вышел из системы и открывает сохранённую ссылку на проект.",
+          "expected": "Показывается форма входа; проект не открыт."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект из настроек запуска."
+    },
+    {
+      "id": "case-0002",
+      "section": "access",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Вход с неизвестным логином не открывает систему.",
+      "cleanup": "Не требуется: объекты не создаются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Ввести неизвестный логин и неверный пароль.",
+          "expected": "Остаётся страница входа; проект не открыт."
+        }
+      ],
+      "preparation": "Открыть страницу входа."
+    },
+    {
+      "id": "case-0003",
+      "section": "access",
+      "purposes": [
+        "functional"
+      ],
+      "description": "После выхода списки проектов и пользователей не должны быть доступны.",
+      "cleanup": "Тестовые объекты не создаются и не удаляются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "rights.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "До выхода запросить списки проектов и пользователей.",
+          "expected": "Ответы содержат текущий проект и учётную запись."
+        },
+        {
+          "condition": "Выйти и повторить те же запросы без перехода по перенаправлению.",
+          "expected": "Сервер отвечает кодом 302, 303, 401 или 403; ответы не содержат текущий проект и учётную запись."
+        },
+        {
+          "condition": "Повторно войти после проверки закрытых списков.",
+          "expected": "Подготовленный проект снова отображается."
+        }
+      ],
+      "preparation": "Войти под подготовленным пользователем; проект и учётная запись должны быть доступны."
+    },
+    {
+      "id": "case-0004",
+      "section": "projects",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Новый пользователь получает права группы и доступ к созданному проекту.",
+      "cleanup": "Администратор удаляет созданных пользователя, группу и проект.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "projects.edit",
+            "rights.edit"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Создать группу и повторно открыть её настройки.",
+          "expected": "Выданные группе права сохранены."
+        },
+        {
+          "condition": "Создать пользователя, включить его в группу и выдать доступ к проекту.",
+          "expected": "Членство в группе и доступ пользователя и группы к проекту сохранены после повторного открытия. Пользователь входит и открывает проект; видны пункты «Дерево проекта», «Пользователи», «Группы» и «Карты»."
+        }
+      ],
+      "preparation": "В настройках запуска заданы пользователь и администратор. Тест создаёт временные проект, группу и пользователя; используемые имена должны быть свободны."
+    },
+    {
+      "id": "case-0005",
+      "section": "alarms",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Проверить отдельный порог снятия аварии.",
+      "cleanup": "Удалить созданную аварию и виртуальное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "alarms.edit",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Заданы пороги срабатывания 100 и снятия 90. Значение меняется 0→101→100→90→89→100.",
+          "expected": "При 101 авария появляется. При 100 и 90 остаётся активной. При 89 снимается; события срабатывания и устранения появляются в журнале. При повторном значении 100 авария не появляется."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальный тег и аварию со срабатыванием выше 100 и снятием ниже 90."
+    },
+    {
+      "id": "case-0006",
+      "section": "alarms",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Подтвердить аварию и проверить сохранение её событий в журнале.",
+      "cleanup": "Удалить созданную аварию и виртуальное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "alarms.edit",
+            "devices.edit",
+            "tag.write",
+            "alarm.acknowledge"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Установить значение 101 и подтвердить появившуюся аварию.",
+          "expected": "Авария становится активной, действие подтверждения исчезает, событие срабатывания остаётся в журнале."
+        },
+        {
+          "condition": "Вернуть значение к 0.",
+          "expected": "Активная авария снимается; в журнале появляется событие устранения."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальный тег со значением 0 и аварию при значении выше 100."
+    },
+    {
+      "id": "case-0007",
+      "section": "alarms",
+      "purposes": [
+        "functional"
+      ],
+      "description": "После снятия аварии повторное срабатывание снова требует подтверждения.",
+      "cleanup": "Удалить созданную аварию и виртуальное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "alarms.edit",
+            "devices.edit",
+            "tag.write",
+            "alarm.acknowledge"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Установить значение 101, подтвердить аварию и вернуть значение к 0.",
+          "expected": "Авария снимается; в журнале появляется событие устранения."
+        },
+        {
+          "condition": "Снова установить значение 101.",
+          "expected": "Появляется новая активная авария с действием подтверждения и новым событием срабатывания."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальный тег со значением 0 и аварию при значении выше 100."
+    },
+    {
+      "id": "case-0008",
+      "section": "drivers",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Отменить пустую форму добавления драйвера без изменения списка.",
+      "cleanup": "Не требуется: форма закрывается без сохранения.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование драйверов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть форму добавления драйвера и нажать «Отмена».",
+          "expected": "Форма закрывается; число драйверов в списке не меняется."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0009",
+      "section": "users",
+      "purposes": [
+        "functional"
+      ],
+      "description": "В списке подключений виден пользователь, выполнивший вход.",
+      "cleanup": "Закрыть сведения о подключениях и вернуться к списку пользователей.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "rights.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть сведения о подключениях из раздела «Пользователи».",
+          "expected": "В списке есть текущий пользователь и отображается счётчик подключений."
+        }
+      ],
+      "preparation": "Войти в подготовленный проект."
+    },
+    {
+      "id": "case-0010",
+      "section": "tag-tables",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Таблица тегов сохраняет привязку к виртуальному тегу после повторного открытия.",
+      "cleanup": "Удалить таблицу тегов и виртуальное устройство, созданные тестом.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование таблиц тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Повторно открыть список тегов таблицы.",
+          "expected": "В списке тегов отображается строка с устройством и тегом."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство с тегом и добавляет тег в таблицу тегов."
+    },
+    {
+      "id": "case-0011",
+      "section": "triggers",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Переход исходного тега через порог запускает запись в целевой тег.",
+      "cleanup": "Удалить созданные триггер и виртуальное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование триггеров"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Триггер настроен на запись 1 в целевой тег при условии исходного значения выше 0. Установить исходное значение −1, затем 0 и 1.",
+          "expected": "При −1 и 0 целевой тег остаётся равен 0; при 1 становится равен 1."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство с исходным и целевым тегами и настраивает триггер."
+    },
+    {
+      "id": "case-0012",
+      "section": "devices",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Новое имя виртуального устройства отображается в дереве проекта.",
+      "cleanup": "Удалить виртуальное устройство, созданное тестом.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Создать виртуальное устройство и переименовать его.",
+          "expected": "В дереве проекта отображается имя «Датчик уровня бака»."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство. Имена «Датчик уровня» и «Датчик уровня бака» должны быть свободны."
+    },
+    {
+      "id": "case-0013",
+      "section": "tags",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Переименование тега сохраняется в таблице тегов.",
+      "cleanup": "Закрыть открытую форму и удалить виртуальное устройство «Клапаны бака» вместе с тегом.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Изменить имя тега на «Входной клапан».",
+          "expected": "В таблице тегов отображается новое имя."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство «Клапаны бака» и тег «Клапан подачи»."
+    },
+    {
+      "id": "case-0014",
+      "section": "formulas",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Признак формулы появляется после сохранения выражения и исчезает после его удаления.",
+      "cleanup": "Закрыть формы и удалить виртуальное устройство с тегами.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование формул"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Задать формулу результата с двумя входами, затем заменить её формулой с одним входом и очистить.",
+          "expected": "После первого сохранения у тега есть признак формулы; после очистки он исчезает."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство с двумя исходными тегами и тегом результата."
+    },
+    {
+      "id": "case-0015",
+      "section": "alarms",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Имя аварии сохраняется после изменения, а удалённая запись исчезает из списка.",
+      "cleanup": "Удалить аварию и виртуальное устройство, созданные тестом.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "alarms.edit",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Переименовать аварию в «Критический уровень бака».",
+          "expected": "Новое имя отображается в списке аварий."
+        },
+        {
+          "condition": "Удалить эту аварию.",
+          "expected": "Её строка исчезает из списка."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальный тег и аварию с порогом 100."
+    },
+    {
+      "id": "case-0016",
+      "section": "mnemonics",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Новое имя мнемосхемы сохраняется в списке.",
+      "cleanup": "Закрыть форму и удалить мнемосхему с исходным или новым тестовым именем.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "mnemonics.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть созданную мнемосхему, изменить имя и сохранить.",
+          "expected": "В списке отображается «Бак тест 2»."
+        }
+      ],
+      "preparation": "Тест создаёт мнемосхему; имена «Бак тест» и «Бак тест 2» должны быть свободны."
+    },
+    {
+      "id": "case-0017",
+      "section": "menu",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Переименованная ссылка меню сохраняет привязку к мнемосхеме.",
+      "cleanup": "Удалить ссылку меню и мнемосхему, созданные тестом.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "menu.edit",
+            "mnemonics.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Переименовать ссылку меню.",
+          "expected": "Новое имя отображается в дереве и главном меню; в настройках ссылки указана исходная мнемосхема."
+        }
+      ],
+      "preparation": "Тест создаёт мнемосхему и ссылку меню на неё."
+    },
+    {
+      "id": "case-0018",
+      "section": "trends",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Изменения тренда, секции и ряда сохраняются; удалённые элементы исчезают.",
+      "cleanup": "Закрыть формы и удалить тренд и виртуальное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "trends.edit",
+            "devices.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Создать тренд и секцию, добавить тег, переименовать ряд и удалить его.",
+          "expected": "Новое имя ряда отображается в настройках; удалённый ряд отсутствует."
+        },
+        {
+          "condition": "Переименовать секцию, удалить её, затем переименовать тренд.",
+          "expected": "Секция отсутствует; в списке трендов отображается новое имя."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство с тегом и тренд."
+    },
+    {
+      "id": "case-0019",
+      "section": "connection",
+      "purposes": [
+        "recovery"
+      ],
+      "description": "При закрытом WebSocket отображается сообщение о связи, а после перезагрузки соединение открывается снова.",
+      "cleanup": "Объекты приложения не создаются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Закрыть WebSocket-соединение проекта.",
+          "expected": "Появляется сообщение о потере связи."
+        },
+        {
+          "condition": "Обновить страницу после восстановления соединения.",
+          "expected": "Сообщение исчезает, WebSocket открыт, проект отображается."
+        }
+      ],
+      "preparation": "Войти в проект с действующей учётной записью."
+    },
+    {
+      "id": "case-0020",
+      "section": "files",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Переименование вложенных папок и файла сохраняет его содержимое.",
+      "cleanup": "Удалить созданную папку с содержимым и проверить отсутствие вложенных файлов и папок.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "file.write",
+            "file.read",
+            "files.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Создать вложенные папки и текстовый файл, изменить содержимое файла и переименовать папки и файл.",
+          "expected": "После повторного открытия отображаются новые имена; файл содержит последнее сохранённое содержимое."
+        }
+      ],
+      "preparation": "Тест создаёт папку с вложенной папкой и текстовым файлом."
+    },
+    {
+      "id": "case-0021",
+      "section": "files",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Скачанный бинарный файл сохраняет размер и SHA-256 исходного файла.",
+      "cleanup": "Удалить созданную папку с файлом.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "file.write",
+            "file.read",
+            "files.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Загрузить бинарный файл с байтами от 0 до 255, повторёнными четыре раза.",
+          "expected": "Скачивание завершается без ошибки; имя файла имеет расширение .bin, размер и SHA-256 совпадают с исходным файлом."
+        }
+      ],
+      "preparation": "Тест создаёт папку и файл для загрузки бинарных данных."
+    },
+    {
+      "id": "case-0022",
+      "section": "formulas",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Формула удвоения пересчитывает результат при каждом новом значении входа.",
+      "cleanup": "Очистить формулу результата и удалить устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование формул"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Настроить формулу результата как вход × 2 и изменить значение входа.",
+          "expected": "При входных значениях 0, 1, 2 и −2 результат равен 0, 2, 4 и −4."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство и два числовых тега с начальным значением 0."
+    },
+    {
+      "id": "case-0023",
+      "section": "formulas",
+      "purposes": [
+        "functional"
+      ],
+      "description": "После удаления формулы ручное значение результата не меняется при изменении входа.",
+      "cleanup": "Очистить формулу и удалить созданное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование формул"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Настроить формулу результата = вход × 2 и получить 4 при входе 2; затем удалить формулу и вручную задать результат 7.",
+          "expected": "Изменения входа на 3 и -3 не меняют результат 7."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство и два числовых тега с начальным значением 0."
+    },
+    {
+      "id": "case-0024",
+      "section": "formulas",
+      "purposes": [
+        "functional",
+        "validation"
+      ],
+      "description": "Незакрытая ссылка на тег вызывает ошибку формулы и не меняет сохранённые значения.",
+      "cleanup": "Закрыть сообщение и формы, очистить формулу и удалить созданное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование формул"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Сохранить формулу с незакрытой ссылкой на тег.",
+          "expected": "Появляется ошибка «Недопустимый символ»; результат и контрольный тег не меняются, прежняя формула остаётся в поле и включена."
+        },
+        {
+          "condition": "Заменить формулу на вход × 3.",
+          "expected": "При входе 2 результат равен 6, при входе −2 — −6; контрольный тег остаётся равен 9."
+        }
+      ],
+      "preparation": "Тест создаёт исходный тег, тег результата и контрольный тег; устанавливает значения 2, 4 и 9."
+    },
+    {
+      "id": "case-0025",
+      "section": "formulas",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Формула сохраняет связь с переименованным тегом и не использует новый одноимённый тег.",
+      "cleanup": "Очистить формулу результата и удалить устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование формул"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Связать результат формулой с входным тегом и переименовать вход.",
+          "expected": "Формула использует новое имя; значение результата пересчитывается."
+        },
+        {
+          "condition": "Создать тег с прежним именем и изменить его значение.",
+          "expected": "Результат не меняется; изменение переименованного тега пересчитывает его."
+        },
+        {
+          "condition": "Удалить тег, на который ссылается формула.",
+          "expected": "Значение результата становится Null, ссылка в формуле становится пустой; контрольный тег остаётся равен 9."
+        }
+      ],
+      "preparation": "Тест создаёт исходный тег, тег результата и контрольный тег; настраивает формулу результата."
+    },
+    {
+      "id": "case-0026",
+      "section": "layouts",
+      "purposes": [
+        "functional"
+      ],
+      "description": "После удаления одной мнемосхемы компоновщик показывает ошибку для неё, сохраняя вторую.",
+      "cleanup": "Закрыть дополнительные вкладки и формы; удалить созданные компоновщик и мнемосхемы.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "layouts.edit",
+            "mnemonics.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Удалить одну из двух мнемосхем, добавленных в компоновщик.",
+          "expected": "В компоновщике для удалённой схемы отображается ошибка, её SVG-текст отсутствует, вторая схема продолжает отображаться."
+        },
+        {
+          "condition": "Изменить текст оставшейся схемы.",
+          "expected": "Новое значение видно в редакторе и компоновщике."
+        }
+      ],
+      "preparation": "Тест создаёт две мнемосхемы с текстом и объединяет их в компоновщике."
+    },
+    {
+      "id": "case-0027",
+      "section": "layouts",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Компоновщик сохраняет замену мнемосхемы и удаление тренда из разметки.",
+      "cleanup": "Закрыть редактор и представление; удалить созданные компоновщик, мнемосхемы, тренд и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "layouts.edit",
+            "devices.edit",
+            "tag.write",
+            "trends.edit",
+            "mnemonics.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Добавить в компоновщик мнемосхему и тренд, открыть отображение на двух размерах окна.",
+          "expected": "Мнемосхема показывает текущее значение тега, тренд отображается и показывает изменённое значение."
+        },
+        {
+          "condition": "Заменить мнемосхему, затем удалить тренд из разметки компоновщика.",
+          "expected": "После повторного открытия отображается новая мнемосхема; тренд отсутствует, запросы архива прекращаются в окне наблюдения 2 секунды."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальный тег, мнемосхему, тренд и компоновщик; открывает редактор и представление."
+    },
+    {
+      "id": "case-0028",
+      "section": "maps",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Карта сохраняет заданные координаты центра и масштаб и загружает соответствующие тайлы.",
+      "cleanup": "Удалить созданную тестом карту.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "maps.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Сохранить карту с центром 55.75, 37.62 и масштабом 12, затем изменить центр на 59.94, 30.32 и масштаб на 10.",
+          "expected": "После повторного открытия формы отображаются сохранённые координаты и масштаб; карта загружает тайлы для каждого центра."
+        }
+      ],
+      "preparation": "Тест создаёт карту и подменяет ответы сервера тайлов тестовыми изображениями."
+    },
+    {
+      "id": "case-0029",
+      "section": "maps",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Маркер сохраняет имя, цвет и координаты; после перемещения и удаления карта обновляется.",
+      "cleanup": "Удалить созданные маркер и карту.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "maps.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Создать красный маркер с заданными именем и координатами, затем переместить и переименовать его.",
+          "expected": "В форме сохранены новое имя и координаты, в легенде отображается новое имя; маркер виден на новой позиции и отсутствует на прежней."
+        },
+        {
+          "condition": "Удалить маркер и снова открыть карту.",
+          "expected": "Маркера нет в легенде и слоях карты; он не появляется на прежней и новой позициях в течение двух секунд наблюдения."
+        }
+      ],
+      "preparation": "Тест создаёт карту и маркер, подменяет ответы сервера тайлов тестовыми изображениями."
+    },
+    {
+      "id": "case-0030",
+      "section": "maps",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Изменение тегов широты и долготы перемещает маркер без навигации и повторного открытия карты.",
+      "cleanup": "Закрыть дополнительную вкладку, удалить созданные карту и виртуальное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "maps.edit",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Связать координаты маркера с виртуальными тегами широты и долготы; изменить значения тегов.",
+          "expected": "Маркер перемещается вслед за каждым изменением без обновления страницы; в прежних координатах маркер отсутствует."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальные теги широты и долготы, карту и маркер, связанный с этими тегами."
+    },
+    {
+      "id": "case-0031",
+      "section": "maps",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Изменение числового тега меняет цвет маркера без обновления карты.",
+      "cleanup": "Закрыть дополнительную вкладку, удалить созданные карту и виртуальное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "maps.edit",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Связать цвет маркера с целочисленным тегом со значением 16711680.",
+          "expected": "Маркер на карте и значок в легенде красные."
+        },
+        {
+          "condition": "Изменить значение тега на 255, затем 65280.",
+          "expected": "Маркер и значок легенды становятся синими, затем зелёными без повторного открытия карты."
+        }
+      ],
+      "preparation": "Тест создаёт целочисленный тег цвета со значением 16711680, карту и маркер, связанный с этим тегом."
+    },
+    {
+      "id": "case-0032",
+      "section": "groups",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Раздел «Группы» показывает список записей и кнопку добавления.",
+      "cleanup": "Не требуется: данные не изменяются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "rights.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть раздел «Группы».",
+          "expected": "Видны заголовок «Группы», таблица, числовой счётчик записей и кнопка добавления."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0033",
+      "section": "users",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Раздел «Пользователи» показывает список записей и кнопку добавления.",
+      "cleanup": "Не требуется: данные не изменяются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "rights.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть раздел «Пользователи».",
+          "expected": "Видны заголовок «Пользователи», таблица, числовой счётчик записей и кнопка добавления."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0034",
+      "section": "drivers",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Раздел «Драйверы» показывает список записей и кнопку добавления.",
+      "cleanup": "Не требуется: данные не изменяются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование драйверов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть раздел «Драйверы».",
+          "expected": "Видны заголовок «Драйверы», таблица, числовой счётчик записей и кнопка добавления."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0035",
+      "section": "mnemonics",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Раздел «Мнемосхемы» показывает список записей и кнопку добавления.",
+      "cleanup": "Не требуется: данные не изменяются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "mnemonics.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть раздел «Мнемосхемы».",
+          "expected": "Видны заголовок «Мнемосхемы», таблица, числовой счётчик записей и кнопка добавления."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0036",
+      "section": "alarms",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Раздел «Аварии» показывает список записей и кнопку добавления.",
+      "cleanup": "Не требуется: данные не изменяются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "alarms.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть раздел «Аварии».",
+          "expected": "Видны заголовок «Аварии», таблица, числовой счётчик записей и кнопка добавления."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0037",
+      "section": "trends",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Раздел «Тренды» показывает список записей и кнопку добавления.",
+      "cleanup": "Не требуется: данные не изменяются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "trends.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть раздел «Тренды».",
+          "expected": "Видны заголовок «Тренды», таблица, числовой счётчик записей и кнопка добавления."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0038",
+      "section": "tag-tables",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Отмена добавления в разделе «Таблицы тегов» оставляет список без изменений.",
+      "cleanup": "Форма закрывается без сохранения; записи не создаются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование таблиц тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть раздел «Таблицы тегов» и нажать «Добавить».",
+          "expected": "Отображаются заголовок раздела, числовой счётчик записей и форма «Добавить таблицу тегов»."
+        },
+        {
+          "condition": "Закрыть форму кнопкой «Отмена», не сохраняя запись.",
+          "expected": "Форма закрыта; счётчик и число строк в списке не изменились."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0039",
+      "section": "triggers",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Отмена добавления в разделе «Триггеры» оставляет список без изменений.",
+      "cleanup": "Форма закрывается без сохранения; записи не создаются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование триггеров"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть раздел «Триггеры» и нажать «Добавить».",
+          "expected": "Отображаются заголовок раздела, числовой счётчик записей и форма «Добавить триггер»."
+        },
+        {
+          "condition": "Закрыть форму кнопкой «Отмена», не сохраняя запись.",
+          "expected": "Форма закрыта; счётчик и число строк в списке не изменились."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0040",
+      "section": "layouts",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Отмена добавления в разделе «Компоновщики» оставляет список без изменений.",
+      "cleanup": "Форма закрывается без сохранения; записи не создаются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "layouts.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть раздел «Компоновщики» и нажать «Добавить».",
+          "expected": "Отображаются заголовок раздела, числовой счётчик записей и форма «Добавить компоновщик»."
+        },
+        {
+          "condition": "Закрыть форму кнопкой «Отмена», не сохраняя запись.",
+          "expected": "Форма закрыта; счётчик и число строк в списке не изменились."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0041",
+      "section": "reports",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Отмена добавления в разделе «Отчеты» оставляет список без изменений.",
+      "cleanup": "Форма закрывается без сохранения; записи не создаются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "reports.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть раздел «Отчеты» и нажать «Добавить».",
+          "expected": "Отображаются заголовок раздела, числовой счётчик записей и форма «Добавить отчет»."
+        },
+        {
+          "condition": "Закрыть форму кнопкой «Отмена», не сохраняя запись.",
+          "expected": "Форма закрыта; счётчик и число строк в списке не изменились."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0042",
+      "section": "planners",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Отмена добавления в разделе «Планировщики» оставляет список без изменений.",
+      "cleanup": "Форма закрывается без сохранения; записи не создаются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "planners.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть раздел «Планировщики» и нажать «Добавить».",
+          "expected": "Отображаются заголовок раздела, числовой счётчик записей и форма «Добавить планировщик»."
+        },
+        {
+          "condition": "Закрыть форму кнопкой «Отмена», не сохраняя запись.",
+          "expected": "Форма закрыта; счётчик и число строк в списке не изменились."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0043",
+      "section": "cameras",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Отмена добавления в разделе «Камеры IP» оставляет список без изменений.",
+      "cleanup": "Форма закрывается без сохранения; записи не создаются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть раздел «Камеры IP» и нажать «Добавить».",
+          "expected": "Отображаются заголовок раздела, числовой счётчик записей и форма «Добавить камеру»."
+        },
+        {
+          "condition": "Закрыть форму кнопкой «Отмена», не сохраняя запись.",
+          "expected": "Форма закрыта; счётчик и число строк в списке не изменились."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0044",
+      "section": "maps",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Отмена добавления в разделе «Карты» оставляет список без изменений.",
+      "cleanup": "Форма закрывается без сохранения; записи не создаются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "maps.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть раздел «Карты» и нажать «Добавить».",
+          "expected": "Отображаются заголовок раздела, числовой счётчик записей и форма «Добавить карту»."
+        },
+        {
+          "condition": "Закрыть форму кнопкой «Отмена», не сохраняя запись.",
+          "expected": "Форма закрыта; счётчик и число строк в списке не изменились."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0045",
+      "section": "devices",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Созданное виртуальное устройство отображается в дереве проекта.",
+      "cleanup": "Удалить созданное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Создать устройство и открыть дерево проекта.",
+          "expected": "Виден заголовок «Дерево проекта» и созданное устройство."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект. Тест создаёт виртуальное устройство."
+    },
+    {
+      "id": "case-0046",
+      "section": "mnemonics",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Ссылка меню открывает созданную мнемосхему в рабочей области.",
+      "cleanup": "Удалить созданные ссылку меню и мнемосхему.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "menu.edit",
+            "mnemonics.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть редактор меню после создания ссылки.",
+          "expected": "Созданная ссылка видна в дереве меню."
+        },
+        {
+          "condition": "Нажать созданную ссылку в главном меню.",
+          "expected": "В рабочей области отображается SVG мнемосхемы."
+        }
+      ],
+      "preparation": "В проекте есть мнемосхема «Индикаторы». Тест создаёт отдельную мнемосхему и ссылку меню на неё."
+    },
+    {
+      "id": "case-0047",
+      "section": "backup",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Резервные копии доступны администратору и скрыты от обычного пользователя.",
+      "cleanup": "Не требуется: резервные копии не изменяются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [
+            "administrator"
+          ],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Вход выполнен под обычным пользователем.",
+          "expected": "Пункт «Резервные копии» отсутствует."
+        },
+        {
+          "condition": "Вход выполнен под администратором; открыть резервные копии.",
+          "expected": "Видны заголовок со счётчиком резервных копий и таблица."
+        }
+      ],
+      "preparation": "Войти под выбранной ролью и открыть проект."
+    },
+    {
+      "id": "case-0048",
+      "section": "files",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Файловый менеджер открывается в основной панели приложения.",
+      "cleanup": "Не требуется: файлы не создаются и не изменяются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "file.read",
+            "files.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть файловый менеджер.",
+          "expected": "Видны заголовок «Файловый менеджер» и его рабочая область."
+        }
+      ],
+      "preparation": "Войти в систему и открыть проект."
+    },
+    {
+      "id": "case-0049",
+      "section": "settings",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Настройки шрифтов доступны администратору и скрыты от обычного пользователя.",
+      "cleanup": "Настройки не изменяются; открытое окно закрывается.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [
+            "administrator"
+          ],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Вход выполнен под обычным пользователем.",
+          "expected": "Пункт «Настройки» отсутствует."
+        },
+        {
+          "condition": "Вход выполнен под администратором; открыть настройки.",
+          "expected": "Отображается окно с таблицей шрифтов."
+        },
+        {
+          "condition": "Закрыть настройки крестиком в заголовке окна.",
+          "expected": "Окно настроек закрыто."
+        }
+      ],
+      "preparation": "Войти под выбранной ролью и открыть проект."
+    },
+    {
+      "id": "case-0050",
+      "section": "menu",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Окно «О программе» доступно администратору и скрыто от обычного пользователя.",
+      "cleanup": "Данные не изменяются; открытое окно закрывается.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [
+            "administrator"
+          ],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Вход выполнен под обычным пользователем.",
+          "expected": "Пункт «О программе» отсутствует."
+        },
+        {
+          "condition": "Вход выполнен под администратором; открыть «О программе».",
+          "expected": "Отображается окно с заголовком «О программе»."
+        },
+        {
+          "condition": "Нажать кнопку подтверждения в окне.",
+          "expected": "Окно закрыто."
+        }
+      ],
+      "preparation": "Войти под выбранной ролью и открыть проект."
+    },
+    {
+      "id": "case-0051",
+      "section": "projects",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Пользователь открывает проект, указанный в настройках запуска.",
+      "cleanup": "Не требуется: тест использует существующий проект без изменения данных.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Войти в систему и выбрать проект из настроек запуска.",
+          "expected": "Проект открыт; виден пункт «Дерево проекта»."
+        }
+      ],
+      "preparation": "Пользователь и проект созданы заранее; пользователю выдан доступ к проекту."
+    },
+    {
+      "id": "case-0052",
+      "section": "guide",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Руководство открывается в отдельной вкладке.",
+      "cleanup": "Данные не изменяются; вкладка руководства закрывается вместе с контекстом теста.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Нажать ссылку руководства.",
+          "expected": "Открывается новая вкладка по адресу /help/ru/index.html с заголовком руководства."
+        }
+      ],
+      "preparation": "Войти в систему; открывать проект не требуется."
+    },
+    {
+      "id": "case-0053",
+      "section": "settings",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Шрифт доступен только администратору: загружается без изменения файла и применяется к тексту мнемосхемы.",
+      "cleanup": "Удалить созданные мнемосхему и шрифт, закрыть редактор и окна настроек. Под обычным пользователем данные не создаются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [
+            "administrator"
+          ],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Вход выполнен под обычным пользователем.",
+          "expected": "Пункт «Настройки» отсутствует; запрос /form_options/ возвращает 403."
+        },
+        {
+          "condition": "Администратор загружает файл шрифта, отменяет переименование, затем сохраняет новое имя и входит повторно.",
+          "expected": "После отмены остаётся прежнее имя, после сохранения видно новое. Размер и SHA-256 скачанного файла совпадают с исходными на каждом этапе."
+        },
+        {
+          "condition": "Применить шрифт к тексту мнемосхемы, сохранить и снова открыть редактор и рабочее представление.",
+          "expected": "Текст сохраняет выбранный шрифт; в рабочем представлении файл шрифта загружен и совпадает с исходным по SHA-256."
+        },
+        {
+          "condition": "Удалить шрифт и повторно запросить файл по прежней ссылке.",
+          "expected": "Запись шрифта отсутствует; ответ больше не содержит исходный файл. Остальные записи шрифтов сохранены."
+        }
+      ],
+      "preparation": "Для запуска под администратором нужен файл %WINDIR%/Fonts/arialbi.ttf. Тест создаёт шрифт и мнемосхему с текстовым элементом."
+    },
+    {
+      "id": "case-0054",
+      "section": "access",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Стартовая страница показывает форму входа.",
+      "cleanup": "Не требуется: данные не изменяются.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть корневой адрес приложения.",
+          "expected": "Сервер возвращает успешный ответ; на странице видно поле пароля."
+        }
+      ],
+      "preparation": "Вход в систему не выполняется."
+    },
+    {
+      "id": "case-0055",
+      "section": "alarms",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Авария снимается при возврате значения к порогу срабатывания.",
+      "cleanup": "Удалить созданные аварию и виртуальное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "alarms.edit",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Установить значение тега 101, затем вернуть его к 100.",
+          "expected": "При 101 появляется активная авария и событие срабатывания. При 100 авария снимается и появляется событие устранения."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальный тег и аварию с условием значения выше 100."
+    },
+    {
+      "id": "case-0056",
+      "section": "alarms",
+      "purposes": [
+        "permissions"
+      ],
+      "description": "Пользователь без права не может подтвердить аварию; администратор может.",
+      "cleanup": "Администратор удаляет тестовую аварию и устройство; видимость панели аварий восстанавливается.",
+      "changesAccess": true,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [
+            "alarm.acknowledge"
+          ],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "У пользователя и его группы нет права подтверждения созданной аварии. Попытаться подтвердить её из интерфейса и прямым запросом.",
+          "expected": "Оба запроса возвращают 200 или 403; авария остаётся неподтверждённой."
+        },
+        {
+          "condition": "Войти администратором и подтвердить аварию.",
+          "expected": "Авария получает отметку подтверждения."
+        }
+      ],
+      "preparation": "Администратор создаёт тег и активную аварию, проверяет отсутствие права её подтверждения у пользователя и группы."
+    },
+    {
+      "id": "case-0057",
+      "section": "files",
+      "purposes": [
+        "permissions"
+      ],
+      "description": "Пользователь без прав не читает и не изменяет файл; администратор выполняет операции с ним.",
+      "cleanup": "Удалить созданную папку с файлом.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [
+            "file.read",
+            "file.write"
+          ],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Под пользователем без прав запросить чтение и скачивание файла, затем попытаться изменить содержимое, переименовать и удалить его прямыми запросами.",
+          "expected": "Чтение и скачивание не возвращают исходный текст; после входа администратором у файла сохранены исходные имя и содержимое."
+        },
+        {
+          "condition": "Администратором скачать файл, изменить содержимое, переименовать и удалить его.",
+          "expected": "Операции завершаются; после удаления файла его строки нет в списке."
+        }
+      ],
+      "preparation": "Администратор создаёт папку и текстовый файл, проверяет отсутствие прав чтения и записи у пользователя и группы."
+    },
+    {
+      "id": "case-0058",
+      "section": "groups",
+      "purposes": [
+        "permissions"
+      ],
+      "description": "Изменённое членство пользователя в группе сохраняется после открытия списка заново.",
+      "cleanup": "Закрыть формы, восстановить исходное членство пользователя в группе и проверить его после открытия списка заново.",
+      "changesAccess": true,
+      "access": {
+        "user": {
+          "requires": [],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Администратор меняет членство пользователя в группе и открывает список заново.",
+          "expected": "Сохранено новое состояние членства."
+        }
+      ],
+      "preparation": "Администратор открывает список пользователей и запоминает исходное членство пользователя в группе."
+    },
+    {
+      "id": "case-0059",
+      "section": "users",
+      "purposes": [
+        "permissions"
+      ],
+      "description": "Отмеченные права сохраняются после обновления списка пользователей.",
+      "cleanup": "Закрыть формы, восстановить исходное членство пользователя в группе и проверить его после открытия списка заново.",
+      "changesAccess": true,
+      "access": {
+        "user": {
+          "requires": [],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Администратор меняет членство пользователя в группе и возвращает исходное состояние.",
+          "expected": "Отмеченные права совпадают до и после повторного открытия списка пользователей."
+        }
+      ],
+      "preparation": "Администратор открывает список пользователей и запоминает исходное членство пользователя в группе."
+    },
+    {
+      "id": "case-0060",
+      "section": "tags",
+      "purposes": [
+        "permissions"
+      ],
+      "description": "Право группы разрешает пользователю записать значение тега.",
+      "cleanup": "Закрыть формы, удалить созданное устройство и восстановить исходное членство пользователя в группе.",
+      "changesAccess": true,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Администратор включает тестового пользователя в группу, создаёт виртуальный тег и разрешает группе запись; личное право пользователя выключено.",
+          "expected": "Пользователь записывает значение 2; после повторного открытия списка администратор видит это значение."
+        }
+      ],
+      "preparation": "Администратор запоминает членство пользователя в группе, создаёт виртуальный тег и разрешает группе его запись. Личного права записи у пользователя нет."
+    },
+    {
+      "id": "case-0061",
+      "conditions": [
+        {
+          "condition": "У пользователя есть доступ к проекту и дереву устройств.",
+          "expected": "Пользователь открывает проект и видит тег."
+        },
+        {
+          "condition": "У пользователя и его группы нет права на запись значения тега.",
+          "expected": "После попыток записать значение 2 через интерфейс и прямой запрос значение тега остаётся равным 1."
+        }
+      ],
+      "preparation": "Администратор создаёт устройство и тег со значением 1. Включает пользователя в группу и проверяет, что ни у пользователя, ни у группы нет права на запись значения тега.",
+      "section": "tags",
+      "purposes": [
+        "permissions"
+      ],
+      "description": "Пользователь не может изменить значение тега без права на запись.",
+      "cleanup": "Администратор удаляет тестовое устройство вместе с тегом и восстанавливает исходное членство пользователя в группе.",
+      "changesAccess": true,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [
+            "tag.write"
+          ],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      }
+    },
+    {
+      "id": "case-0062",
+      "section": "maps",
+      "purposes": [
+        "permissions"
+      ],
+      "description": "Доступ к картам через группу появляется и исчезает при изменении членства.",
+      "cleanup": "Администратор возвращает исходное членство тестовой группы.",
+      "changesAccess": true,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [
+            "maps.edit"
+          ],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "У пользователя выключено личное право доступа к картам, а у тестовой группы оно включено.",
+          "expected": "При включённом членстве пользователь видит пункт и открывает список карт."
+        },
+        {
+          "condition": "Администратор снимает членство, затем возвращает его.",
+          "expected": "Без членства пункт карт скрыт; после возврата пользователь снова видит пункт и открывает список."
+        }
+      ],
+      "preparation": "Личное право доступа к картам у пользователя выключено, у группы включено. Администратор запоминает исходное членство пользователя в группе."
+    },
+    {
+      "id": "case-0063",
+      "section": "maps",
+      "purposes": [
+        "validation"
+      ],
+      "description": "Имя карты с HTML-разметкой и кавычками отображается как обычный текст.",
+      "cleanup": "Удалить созданную карту по сохранённому ID и проверить отсутствие строки.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "maps.edit"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Изменить имя созданной карты на HTML-строку, затем на строку с кавычками.",
+          "expected": "Автор и администратор видят сохранённое имя в списке и форме; скрипт не выполняется."
+        }
+      ],
+      "preparation": "Войти под пользователем с правом редактирования карт; имя «План проверки» должно быть свободно."
+    },
+    {
+      "id": "case-0064",
+      "section": "cameras",
+      "purposes": [
+        "validation"
+      ],
+      "description": "Имя отключённой камеры с HTML-разметкой и кавычками отображается как обычный текст.",
+      "cleanup": "Закрыть форму и удалить созданную камеру по сохранённому ID.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Создать отключённую камеру с тестовым RTSP-адресом и изменить её имя на HTML-строку, затем на строку с кавычками.",
+          "expected": "Автор и администратор видят сохранённое имя в списке и форме; скрипт не выполняется."
+        }
+      ],
+      "preparation": "Войти под пользователем с правом редактирования камер; имя «Камера проверки» должно быть свободно."
+    },
+    {
+      "id": "case-0065",
+      "section": "menu",
+      "purposes": [
+        "validation"
+      ],
+      "description": "Название папки со спецсимволами отображается как текст в дереве, левом меню и форме.",
+      "cleanup": "Удалить созданную папку по ID; открыть редактор заново и проверить отсутствие папки в дереве и главном меню.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Сохранить имя папки с HTML-разметкой, затем с кавычками.",
+          "expected": "В дереве редактора, главном меню и форме отображается сохранённый текст; код не выполняется."
+        }
+      ],
+      "preparation": "Тест создаёт папку в редакторе меню; её имя должно быть свободно."
+    },
+    {
+      "id": "case-0066",
+      "section": "users",
+      "purposes": [
+        "permissions",
+        "validation"
+      ],
+      "description": "Лишний флаг в запросе изменения профиля не выдаёт право на панель конфигурации.",
+      "cleanup": "Администратор восстанавливает исходные настройки профиля и членство пользователя в группе.",
+      "changesAccess": true,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "profile.edit"
+          ],
+          "forbids": [
+            "configuration.access"
+          ],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Под пользователем изменить имя в своём профиле обычным запросом.",
+          "expected": "Новое имя сохранено."
+        },
+        {
+          "condition": "Добавить к тому же запросу флаг «Панель конфигурации».",
+          "expected": "Ответ не имеет статуса 5xx. При проверке администратором личные права не изменились; имя осталось исходным или равно проверочному. После входа пользователем пункт «Пользователи» по-прежнему скрыт."
+        }
+      ],
+      "preparation": "Личные права редактирования пользователя выключены. Администратор запоминает профиль и членство, разрешает менять профиль и временно исключает пользователя из группы."
+    },
+    {
+      "id": "case-0067",
+      "section": "users",
+      "purposes": [
+        "permissions",
+        "validation"
+      ],
+      "description": "Запрос изменения профиля не выдаёт пользователю право «Пользователи и группы».",
+      "cleanup": "Администратор восстанавливает исходные настройки профиля и членство пользователя в группе.",
+      "changesAccess": true,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "profile.edit"
+          ],
+          "forbids": [
+            "rights.edit"
+          ],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Под пользователем изменить имя в своём профиле обычным запросом.",
+          "expected": "Новое имя сохранено."
+        },
+        {
+          "condition": "Добавить к тому же запросу флаг «Пользователи и группы».",
+          "expected": "Ответ не имеет статуса 5xx. При проверке администратором личные права не изменились; имя осталось исходным или равно проверочному. После входа пользователем пункт «Пользователи» по-прежнему скрыт."
+        }
+      ],
+      "preparation": "Личные права редактирования пользователя выключены. Администратор запоминает профиль и членство, разрешает менять профиль и временно исключает пользователя из группы."
+    },
+    {
+      "id": "case-0068",
+      "section": "tags",
+      "purposes": [
+        "permissions"
+      ],
+      "description": "Повтор запроса записи после выхода из сеанса не меняет значение тега.",
+      "cleanup": "Администратор удаляет устройство и восстанавливает членство; отдельный клиент запросов закрывается.",
+      "changesAccess": true,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Пользователь записывает значение 2, возвращает значение к 1 и выходит. Повторить запрос записи с сохранённым идентификатором сеанса.",
+          "expected": "После повторного входа значение остаётся 1; запись 3 из нового сеанса меняет его на 3."
+        }
+      ],
+      "preparation": "Администратор запоминает членство пользователя в группе, создаёт тег и разрешает групповую запись. Тест сохраняет cookie сеанса пользователя для повторного запроса."
+    },
+    {
+      "id": "case-0069",
+      "section": "tags",
+      "purposes": [
+        "validation"
+      ],
+      "description": "Имя и единица тега со спецсимволами сохраняются и отображаются как текст.",
+      "cleanup": "Закрыть форму и удалить созданное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "action",
+            "cleanup"
+          ],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Поочерёдно сохранить в имени и единице тега HTML-разметку и строки с кавычками; открыть список и форму под пользователем и администратором.",
+          "expected": "Отображается сохранённый текст; код не выполняется. После каждого варианта исходное поле восстанавливается."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство и тег. Имя устройства «Датчик проверки ввода» должно быть свободно."
+    },
+    {
+      "id": "case-0070",
+      "section": "tags",
+      "purposes": [
+        "permissions"
+      ],
+      "description": "Подмена ID в запросе записи не позволяет изменить тег без права записи.",
+      "cleanup": "Администратор удаляет устройство и восстанавливает исходное членство группы.",
+      "changesAccess": true,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [
+            "tag.write"
+          ],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Администратор создаёт два собственных тега, включает групповую запись только для первого и добавляет пользователя в группу.",
+          "expected": "Пользователь записывает значение первого тега; повтор запроса с ID второго, закрытого тега, не меняет его."
+        },
+        {
+          "condition": "Администратор повторно читает оба тега.",
+          "expected": "Первый тег равен 3, второй остаётся 0."
+        }
+      ],
+      "preparation": "Администратор запоминает членство пользователя в группе, создаёт виртуальное устройство с двумя тегами и настраивает право записи только для первого."
+    },
+    {
+      "id": "case-0071",
+      "section": "devices",
+      "purposes": [
+        "permissions"
+      ],
+      "description": "Переименование устройства запрещено пользователю без права редактирования, но доступно администратору.",
+      "cleanup": "Администратор удаляет созданное устройство и восстанавливает исходное членство пользователя в группе.",
+      "changesAccess": true,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access"
+          ],
+          "forbids": [
+            "devices.edit"
+          ],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [
+            "setup",
+            "action",
+            "cleanup"
+          ],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Сохранить запрос переименования устройства, отключить членство пользователя в группе и повторить запрос от его имени.",
+          "expected": "Исходное имя остаётся; устройства с новым именем нет."
+        },
+        {
+          "condition": "Повторить сохранённый запрос от имени администратора.",
+          "expected": "Устройство получает новое имя."
+        }
+      ],
+      "preparation": "Администратор запоминает исходное членство пользователя в группе, создаёт виртуальное устройство и сохраняет запрос его переименования. Перед проверкой под пользователем отключает его членство в группе."
+    },
+    {
+      "id": "case-0072",
+      "section": "tags",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Журнал событий фиксирует изменения тега только при включённой регистрации.",
+      "cleanup": "Удалить созданное устройство и восстановить выбранную вкладку панели событий.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Включить регистрацию событий и последовательно записать 2, −2.5 и 0.",
+          "expected": "Для каждого изменения есть новое событие с прежним и новым значениями, путём тега и именем пользователя. Настройка регистрации сохраняется после повторного открытия."
+        },
+        {
+          "condition": "Выключить регистрацию и записать 7.",
+          "expected": "Значение становится 7; за время проверки новых событий этого тега нет. Контрольный тег остаётся равен 9."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство, числовой тег и контрольный тег; запоминает выбранную вкладку панели событий."
+    },
+    {
+      "id": "case-0073",
+      "section": "tags",
+      "purposes": [
+        "functional",
+        "validation"
+      ],
+      "description": "Числовой тег отклоняет текст и сохраняет дробь, ноль и пустое значение.",
+      "cleanup": "Закрыть сообщение и формы, удалить созданное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Ввести abc вместо числа и нажать кнопку записи.",
+          "expected": "Показана ошибка «Должно быть число»; запрос записи не отправлен, значение остаётся 2."
+        },
+        {
+          "condition": "Записать −2.5, затем 0 и повторно открыть список тегов.",
+          "expected": "Каждое значение сохраняется; контрольный тег остаётся равен 9."
+        },
+        {
+          "condition": "Сохранить пустое поле, затем снова записать число 2.",
+          "expected": "Пустое значение отображается как Null, последующая запись показывает 2."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство с числовым и контрольным тегами; устанавливает значения 2 и 9."
+    },
+    {
+      "id": "case-0074",
+      "section": "tags",
+      "purposes": [
+        "functional",
+        "permissions"
+      ],
+      "description": "Настройки чтения и записи определяют отображение значения и доступность его изменения.",
+      "cleanup": "Закрыть формы и удалить созданное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Оставить чтение включённым, выключить запись и повторить сохранённый запрос.",
+          "expected": "Настройки сохранены; редактор значения не открывается, значение остаётся 2."
+        },
+        {
+          "condition": "Включить чтение и запись, затем повторить тот же запрос.",
+          "expected": "Значение становится 5 и сохраняется после повторного открытия списка."
+        },
+        {
+          "condition": "Выключить чтение, оставив запись включённой.",
+          "expected": "Отображается Null; редактор значения доступен."
+        },
+        {
+          "condition": "Вернуть чтение и записать 8.",
+          "expected": "Отображаются 8 и режим RW; контрольный тег остаётся равен 9."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство с числовым и контрольным тегами; сохраняет запрос разрешённой записи."
+    },
+    {
+      "id": "case-0075",
+      "section": "tag-tables",
+      "purposes": [
+        "functional",
+        "validation"
+      ],
+      "description": "Выбор одноимённых тегов учитывает их путь и сохраняет нужный источник строки таблицы.",
+      "cleanup": "Закрыть формы и удалить созданные ссылку меню, таблицу и виртуальное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов",
+            "Редактирование таблиц тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Выбрать тег из первой ветки, затем заменить его одноимённым тегом из второй.",
+          "expected": "Выбраны разные ID; сохранён нужный путь. Строка таблицы сохраняет свой ID и показывает значение выбранной ветки."
+        },
+        {
+          "condition": "Изменить сначала прежний источник, затем выбранный.",
+          "expected": "Прежний источник не влияет на строку; значение выбранного источника отображается в таблице."
+        }
+      ],
+      "preparation": "Тест создаёт одноимённые теги в двух ветках с разными значениями, таблицу тегов и ссылку меню."
+    },
+    {
+      "id": "case-0076",
+      "section": "tags",
+      "purposes": [
+        "functional",
+        "recovery"
+      ],
+      "description": "Логическое и числовое значения тегов сохраняются после выхода и повторного входа.",
+      "cleanup": "При необходимости войти снова, закрыть формы и удалить созданное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Записать пары False/−2, True/0 и False/1.25; после каждой пары выйти и войти снова.",
+          "expected": "После открытия списка оба тега показывают последние записанные значения."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство с тегами Boolean и Float."
+    },
+    {
+      "id": "case-0077",
+      "section": "tags",
+      "purposes": [
+        "functional",
+        "validation"
+      ],
+      "description": "Фильтры и сортировка меняют состав и порядок видимых тегов, сохраняя их данные.",
+      "cleanup": "Закрыть формы и удалить созданное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Совместить фильтры имени, адреса, типа сигнала и форматов чтения и вывода.",
+          "expected": "Видны только подходящие теги; StatusDevice остаётся виден первым. При отсутствии совпадений виден только StatusDevice."
+        },
+        {
+          "condition": "Сбросить фильтры и отсортировать теги по имени, затем по адресу.",
+          "expected": "Возвращаются все строки; теги идут в алфавитном порядке, затем по адресу. После повторного открытия ID и значения тегов сохранены."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство с тремя тегами разных имён, адресов и форматов."
+    },
+    {
+      "id": "case-0078",
+      "section": "tags",
+      "purposes": [
+        "functional",
+        "validation"
+      ],
+      "description": "Тип, значение по умолчанию и единица измерения сохраняются в настройках тега.",
+      "cleanup": "Закрыть формы и удалить созданное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Изменить единицу и значение по умолчанию, затем выбрать Boolean и вернуть Float.",
+          "expected": "После каждого открытия сохранены тип чтения и вывода, единица и значение по умолчанию. Смена значения по умолчанию не заменяет текущее значение."
+        },
+        {
+          "condition": "Записать False для Boolean, затем −2.5 и 0 после возврата к Float.",
+          "expected": "Значения отображаются в выбранном формате; контрольный тег остаётся равен 9."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство с числовым и контрольным тегами; записывает 9.75 и 9."
+    },
+    {
+      "id": "case-0079",
+      "section": "tags",
+      "purposes": [
+        "functional",
+        "permissions"
+      ],
+      "description": "Системный тег StatusDevice нельзя выделить и удалить как обычный тег.",
+      "cleanup": "Закрыть формы и подтверждения, удалить созданное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Выделить все теги.",
+          "expected": "Выделены два обычных тега; StatusDevice не выбран, кнопки удаления у него нет."
+        },
+        {
+          "condition": "Снять выделение и удалить обычный тег.",
+          "expected": "После открытия списка удалённого тега нет; StatusDevice и контрольный тег сохранены."
+        },
+        {
+          "condition": "Записать 12 в контрольный тег.",
+          "expected": "Контрольный тег показывает 12; StatusDevice остаётся в списке."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство, контрольный и удаляемый теги."
+    },
+    {
+      "id": "case-0080",
+      "section": "tag-tables",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Открытая таблица получает новые значения тегов без перезагрузки страницы.",
+      "cleanup": "Закрыть дополнительную вкладку и удалить созданные ссылку меню, таблицу и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов",
+            "Редактирование таблиц тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Открыть таблицу и менять значение одного тега из другой вкладки.",
+          "expected": "Соответствующая строка получает новые значения; контрольная остаётся равна 9. Адрес вкладки не меняется, переходов и перезагрузок нет."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство с двумя тегами, таблицу и ссылку меню; открывает таблицу в другой вкладке."
+    },
+    {
+      "id": "case-0081",
+      "section": "tag-tables",
+      "purposes": [
+        "functional"
+      ],
+      "description": "После замены источника строка таблицы показывает значение и единицу нового тега.",
+      "cleanup": "Закрыть дополнительную вкладку и удалить созданные ссылку меню, таблицу и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов",
+            "Редактирование таблиц тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Заменить в строке давление на температуру и снова открыть таблицу.",
+          "expected": "Строка сохраняет ID; в настройках указан новый путь. Отображаются значение температуры и °C вместо bar."
+        },
+        {
+          "condition": "Изменить температуру, затем давление.",
+          "expected": "Строка получает новое значение температуры; изменение давления на неё не влияет."
+        }
+      ],
+      "preparation": "Тест создаёт теги давления и температуры с разными единицами, таблицу с одной строкой и ссылку меню."
+    },
+    {
+      "id": "case-0082",
+      "section": "tag-tables",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Удаление строки таблицы не удаляет исходный тег и не нарушает оставшуюся строку.",
+      "cleanup": "Закрыть дополнительную вкладку и удалить созданные ссылку меню, таблицу и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов",
+            "Редактирование таблиц тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Удалить первую строку и снова открыть настройки и представление таблицы.",
+          "expected": "Осталась только вторая строка с прежним источником; оба исходных тега существуют."
+        },
+        {
+          "condition": "Изменить первый тег, затем второй.",
+          "expected": "Удалённая строка не появляется; оставшаяся реагирует только на второй тег."
+        }
+      ],
+      "preparation": "Тест создаёт устройство с двумя тегами, таблицу с двумя строками и ссылку меню."
+    },
+    {
+      "id": "case-0083",
+      "section": "tag-tables",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Переименование таблицы сохраняет её ID, строки и переход из меню.",
+      "cleanup": "Закрыть дополнительную вкладку и удалить созданные ссылку меню, таблицу и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов",
+            "Редактирование таблиц тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Переименовать таблицу и повторно открыть её настройки.",
+          "expected": "Отображается новое имя; ID таблицы, две строки и привязки к тегам сохранены."
+        },
+        {
+          "condition": "Открыть таблицу по прежней ссылке меню и изменить значения обоих тегов.",
+          "expected": "Таблица открывается с новым именем; каждая строка показывает значение своего тега."
+        }
+      ],
+      "preparation": "Тест создаёт таблицу с двумя тегами и ссылку меню на неё."
+    },
+    {
+      "id": "case-0084",
+      "section": "tag-tables",
+      "purposes": [
+        "functional",
+        "validation"
+      ],
+      "description": "Удаление тега убирает его строку из таблицы; новый одноимённый тег её не восстанавливает.",
+      "cleanup": "Закрыть дополнительную вкладку и удалить созданные ссылку меню, таблицу и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов",
+            "Редактирование таблиц тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Удалить исходный тег и повторно открыть таблицу.",
+          "expected": "Строки удалённого тега нет в настройках и представлении; контрольная строка сохранена."
+        },
+        {
+          "condition": "Создать тег с прежним именем, изменить его значение и значение контрольного тега.",
+          "expected": "Новый тег имеет другой ID; удалённая строка не появляется, контрольная строка получает новое значение."
+        }
+      ],
+      "preparation": "Тест создаёт устройство с исходным и контрольным тегами, таблицу с двумя строками и ссылку меню."
+    },
+    {
+      "id": "case-0085",
+      "section": "devices",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Группа, вложенное устройство и значения его тегов сохраняются после открытия дерева заново.",
+      "cleanup": "Удалить созданное устройство, проверить отсутствие дочерних узлов и удалить созданную группу.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Создать устройство внутри группы и записать значения тегов.",
+          "expected": "У группы, устройства и тегов разные ID; устройство находится в созданной группе."
+        },
+        {
+          "condition": "Заново открыть дерево и теги, затем изменить один тег.",
+          "expected": "Иерархия, ID и записанные значения сохранены; значение второго тега не меняется."
+        }
+      ],
+      "preparation": "Тест создаёт группу дерева, дочернее виртуальное устройство и два числовых тега. Имена группы и устройства должны быть свободны."
+    },
+    {
+      "id": "case-0086",
+      "section": "trends",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Выбранный цвет линии сохраняется в настройках тренда.",
+      "cleanup": "Закрыть диалог цвета и формы, удалить созданные тренд и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "trends.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Выбрать красный цвет ряда и снова открыть настройки тренда и форму ряда.",
+          "expected": "Индикатор цвета в списке и форме красный; подпись ряда сохранена."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальный тег и тренд с секцией и рядом."
+    },
+    {
+      "id": "case-0087",
+      "section": "trends",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Кнопка шкалы тренда переключается и возвращается к исходному состоянию.",
+      "cleanup": "Удалить созданные ссылку меню, тренд и виртуальное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "trends.edit",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Дважды переключить кнопку шкалы.",
+          "expected": "После первого нажатия состояние кнопки изменено, область графика остаётся видимой. После второго состояние кнопки исходное."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальный тег, тренд с рядом и ссылку меню."
+    },
+    {
+      "id": "case-0088",
+      "section": "trends",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Записанные значения попадают в архив и остаются доступны после остановки архивирования.",
+      "cleanup": "Закрыть формы, восстановить период архивирования и удалить созданные ссылку меню, тренд и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write",
+            "trends.edit",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Записать несколько значений и открыть архив тренда.",
+          "expected": "Ответ архива и данные открытого тренда содержат записанные точки с числовыми временем и значением. Контрольный тег не меняется."
+        },
+        {
+          "condition": "Остановить архивирование и снова открыть тренд.",
+          "expected": "Записанные точки сохранены и входят в выбранный временной диапазон."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальные исходный и контрольный теги, тренд и ссылку меню; включает архивирование источника."
+    },
+    {
+      "id": "case-0089",
+      "section": "trends",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Метка тренда сохраняет время, текст и источник, не меняя измерение и событие тега.",
+      "cleanup": "Удалить созданную метку, восстановить выбранную вкладку событий и удалить созданные ссылку меню, тренд и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write",
+            "trends.edit",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Выбрать время на графике и добавить метку для исходного тега.",
+          "expected": "В запросе и списке меток сохранены выбранные время, источник и текст. Повторной записи значения тега нет; измерение и событие сохранены."
+        },
+        {
+          "condition": "Удалить метку и открыть тренд заново.",
+          "expected": "Метка отсутствует; прежние измерение и событие тега остаются."
+        }
+      ],
+      "preparation": "Тест создаёт архивируемый тег, тренд и ссылку меню; включает события тега и запоминает выбранную вкладку панели событий."
+    },
+    {
+      "id": "case-0090",
+      "section": "trends",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Онлайн-тренд получает новые точки при изменении источника из другой вкладки.",
+      "cleanup": "Закрыть дополнительную вкладку и удалить созданные ссылку меню, тренд и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write",
+            "trends.edit",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Включить онлайн-режим и записать несколько значений источника из другой вкладки.",
+          "expected": "Открытый тренд получает точки с новыми значениями без перезагрузки и повторного открытия."
+        },
+        {
+          "condition": "Остановить онлайн-режим.",
+          "expected": "Кнопка режима возвращается к архивному состоянию."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальные теги, тренд с рядами и ссылку меню; открывает вторую вкладку для записи значений."
+    },
+    {
+      "id": "case-0091",
+      "section": "trends",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Выбор периода и масштабирование меняют границы времени тренда, сохраняя архивные точки.",
+      "cleanup": "Закрыть формы и удалить созданные ссылку меню, тренд и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write",
+            "trends.edit",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Выбрать фиксированный интервал пять минут, содержащий обе точки.",
+          "expected": "Границы времени совпадают с выбранными; обе точки входят в диапазон. Подписи времени соответствуют оси, значения числовой шкалы убывают сверху вниз."
+        },
+        {
+          "condition": "Изменить масштаб до интервалов 150 и 225 секунд, затем вернуть исходный период.",
+          "expected": "Длительность диапазона меняется соответственно; после возврата обе точки снова доступны в исходных границах."
+        }
+      ],
+      "preparation": "Тест создаёт архивируемый виртуальный тег, тренд и ссылку меню; записывает две точки."
+    },
+    {
+      "id": "case-0092",
+      "section": "trends",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Вид графика, заливка, сглаживание и подписи применяются к сохранённым архивным точкам.",
+      "cleanup": "Восстановить период архивирования, закрыть формы и удалить созданные ссылку меню, тренд и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write",
+            "trends.edit",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Поочерёдно выбрать линию, гистограмму и цветовые интервалы; изменить заливку, сглаживание и подписи.",
+          "expected": "Параметры сохраняются. Линии и столбцы проходят через координаты архивных точек; цветовые интервалы имеют заданные границы и цвета. Заливка, её прозрачность, сглаживание и подписи соответствуют настройкам. Контрольный тег не меняется."
+        }
+      ],
+      "preparation": "Тест создаёт архивируемый виртуальный тег, контрольный тег, тренд и ссылку меню; записывает точки."
+    },
+    {
+      "id": "case-0093",
+      "section": "trends",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Тренд сохраняет распределение рядов по секциям и соотношение их высот.",
+      "cleanup": "Закрыть формы и удалить созданные ссылку меню, тренд и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write",
+            "trends.edit",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Распределить три ряда по двум секциям с высотами 1:2 и открыть тренд заново.",
+          "expected": "Названия, источники и ID рядов сохранены; секции расположены отдельно, вторая вдвое выше первой."
+        },
+        {
+          "condition": "Изменить значение одного источника.",
+          "expected": "Обновляется соответствующий ряд; остальные сохраняют значения и прежние архивные точки."
+        }
+      ],
+      "preparation": "Тест создаёт три архивируемых виртуальных тега, тренд с двумя секциями и ссылку меню."
+    },
+    {
+      "id": "case-0094",
+      "section": "triggers",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Новый порог триггера определяет, когда записывается целевой тег.",
+      "cleanup": "Удалить созданные триггер и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов",
+            "Редактирование триггеров"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Проверить срабатывание при 1, сбросить значения и заменить порог на 10.",
+          "expected": "В списке сохранено условие v>10."
+        },
+        {
+          "condition": "Установить исходное значение 1, затем 11.",
+          "expected": "При 1 целевой тег остаётся равен 0; при 11 становится равен 1."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство с исходным и целевым тегами и триггером при значении выше 0."
+    },
+    {
+      "id": "case-0095",
+      "section": "triggers",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Изменение источника при активном триггере не вызывает повторную запись.",
+      "cleanup": "Удалить созданные триггер и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов",
+            "Редактирование триггеров"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Установить источник в 1, затем вручную сбросить целевой тег в 0 и установить источник в 2.",
+          "expected": "Первое срабатывание записывает 1. После сброса целевой тег остаётся равен 0, пока условие триггера остаётся активным."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство с исходным и целевым тегами и триггером при значении выше 0."
+    },
+    {
+      "id": "case-0096",
+      "section": "triggers",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Повторный переход в активное состояние снова вызывает запись триггера.",
+      "cleanup": "Удалить созданные триггер и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов",
+            "Редактирование триггеров"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Установить источник в 1, сбросить целевой тег в 0, затем изменить источник на 0 и снова на 1.",
+          "expected": "Первая активация записывает 1; при неактивном условии целевой тег остаётся 0, новая активация снова записывает 1."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальное устройство с исходным и целевым тегами и триггером при значении выше 0."
+    },
+    {
+      "id": "case-0097",
+      "section": "mnemonics",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Поиск мнемосхемы скрывает неподходящие строки; сброс возвращает список.",
+      "cleanup": "Сбросить фильтр и удалить созданную тестом мнемосхему.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "mnemonics.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Найти созданную мнемосхему по имени.",
+          "expected": "Её строка видна; строка «Индикаторы» скрыта."
+        },
+        {
+          "condition": "Очистить поисковое поле.",
+          "expected": "Строка «Индикаторы» снова видна."
+        }
+      ],
+      "preparation": "В проекте есть мнемосхема «Индикаторы». Тест создаёт отдельную мнемосхему для поиска."
+    },
+    {
+      "id": "case-0098",
+      "section": "trends",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Легенда тренда скрывается и снова показывает подпись ряда.",
+      "cleanup": "Удалить созданные ссылку меню, тренд и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "trends.edit",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Нажать «Скрыть легенду», затем «Показать легенду».",
+          "expected": "После первого нажатия легенда скрыта; после второго снова видна подпись Level."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальный тег, тренд с рядом и ссылку меню."
+    },
+    {
+      "id": "case-0099",
+      "section": "trends",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Кнопка режима тренда переключается между архивом и онлайн.",
+      "cleanup": "Удалить созданные ссылку меню, тренд и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "trends.edit",
+            "menu.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Дважды нажать кнопку переключения режима.",
+          "expected": "Состояние кнопки меняется с архивного на онлайн, затем возвращается к архивному."
+        }
+      ],
+      "preparation": "Тест создаёт виртуальный тег, тренд с рядом и ссылку меню."
+    },
+    {
+      "id": "case-0100",
+      "section": "layouts",
+      "purposes": [
+        "functional"
+      ],
+      "description": "Компоновщик сохраняет ссылки на мнемосхему и тренд; его можно переименовать и удалить.",
+      "cleanup": "Закрыть редактор и формы; удалить созданные компоновщик, ссылку меню, тренд, мнемосхему и устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "trends.edit",
+            "menu.edit",
+            "layouts.edit",
+            "mnemonics.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Добавить в компоновщик мнемосхему и тренд, сохранить и снова открыть редактор.",
+          "expected": "В разметке сохранены ссылки на оба объекта."
+        },
+        {
+          "condition": "Переименовать компоновщик, затем удалить его.",
+          "expected": "В списке появляется новое имя; после удаления строка отсутствует."
+        }
+      ],
+      "preparation": "В проекте есть мнемосхема «Индикаторы». Тест создаёт отдельную мнемосхему, тренд со ссылкой меню и компоновщик."
+    },
+    {
+      "id": "case-0101",
+      "section": "cameras",
+      "purposes": [
+        "functional",
+        "validation"
+      ],
+      "description": "Отключённая камера сохраняет имя и адрес после редактирования.",
+      "cleanup": "Закрыть форму и удалить созданную камеру.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Создать камеру, изменить её имя и адрес и снова открыть форму.",
+          "expected": "Новое имя и адрес сохранены; камера остаётся выключенной."
+        },
+        {
+          "condition": "Удалить камеру и открыть список заново.",
+          "expected": "Строки удалённой камеры нет."
+        }
+      ],
+      "preparation": "Тест создаёт отключённую камеру с тестовым RTSP-адресом; подключение к реальной камере не требуется."
+    },
+    {
+      "id": "case-0102",
+      "section": "maps",
+      "purposes": [
+        "functional",
+        "validation"
+      ],
+      "description": "Карта сохраняет координаты, имя и масштаб после создания и редактирования.",
+      "cleanup": "Закрыть форму и удалить созданную карту.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "maps.edit"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Создать карту с координатами 55.75, 37.62 и масштабом 15, затем открыть форму заново.",
+          "expected": "Имя, координаты и масштаб сохранены."
+        },
+        {
+          "condition": "Изменить имя и масштаб на 12, затем открыть форму заново.",
+          "expected": "Отображаются новое имя и масштаб 12."
+        },
+        {
+          "condition": "Удалить карту и открыть список заново.",
+          "expected": "Строки удалённой карты нет."
+        }
+      ],
+      "preparation": "Тест создаёт карту; используемые имена должны быть свободны."
+    },
+    {
+      "id": "case-0103",
+      "section": "tags",
+      "purposes": [
+        "functional",
+        "validation"
+      ],
+      "description": "Формат чисел и дат меняет отображение тега, сохраняя исходное значение до явной записи.",
+      "cleanup": "Закрыть формы и удалить созданное виртуальное устройство.",
+      "changesAccess": false,
+      "access": {
+        "user": {
+          "requires": [
+            "project.access",
+            "devices.edit",
+            "tag.write"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": [
+            "Редактирование тегов"
+          ]
+        },
+        "admin": {
+          "requires": [
+            "administrator"
+          ],
+          "forbids": [],
+          "adminStages": [],
+          "unverified": []
+        }
+      },
+      "conditions": [
+        {
+          "condition": "Сохранить точность числа, единицы и формат даты; открыть настройки заново.",
+          "expected": "Параметры сохранены; число показано как 9.88, дата соответствует 02.01.2024 03:04:05."
+        },
+        {
+          "condition": "Изменить точность числа, затем записать −2.346 и 0.",
+          "expected": "Повышение точности показывает исходные 9.876 без перезаписи; после записи видны −2.35, затем −2.346 при большей точности и 0.0 для нуля."
+        },
+        {
+          "condition": "Изменить формат вывода временного тега на Float, затем DateTime.",
+          "expected": "Исходное число 1704164645000 сохранено; краткая дата отображается как 02.01.24. Тип чтения остаётся Float; единицы сохранены."
+        }
+      ],
+      "preparation": "Тест создаёт числовой тег со значением 9.876 и временной тег со значением 1704164645000; часовой пояс браузера UTC."
+    }
+  ]
+}

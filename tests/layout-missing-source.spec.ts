@@ -6,7 +6,7 @@ import { addLinkerObject, deleteViewRow, openViewList, viewRow } from './helpers
 
 test.use({ actionTimeout: 10_000 });
 
-test('Компоновщик после удаления исходной схемы', { tag: ['@layout', '@lay07', '@base'] }, async ({ page, context, onCleanup }, testInfo) => {
+test('Компоновщик после удаления исходной схемы', { tag: ['@layout', '@lay07', '@base', '@case-0026'] }, async ({ page, context, onCleanup }, testInfo) => {
   test.setTimeout(60_000);
   const removed = { name: 'Обзор резервуара', caption: 'Схема резервуара', id: '', textId: '' };
   const remaining = { name: 'Состояние насоса', caption: 'Насос готов', id: '', textId: '' };

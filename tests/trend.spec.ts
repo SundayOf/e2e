@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   await openProject(page, projectName);
 });
 
-test('Сохранение цвета линии тренда', { tag: ['@trend', '@f03', '@base'] }, async ({ page, onCleanup }) => {
+test('Сохранение цвета линии тренда', { tag: ['@trend', '@f03', '@base', '@case-0086'] }, async ({ page, onCleanup }) => {
   const deviceName = 'TrendColorDevice';
   const name = 'TrendColorTest';
   const form = page.locator('#form_edit_trend');
@@ -72,7 +72,7 @@ test('Сохранение цвета линии тренда', { tag: ['@trend'
   await form.locator('#form_cancel').click();
 });
 
-test('Скрытие и показ шкалы тренда', { tag: ['@trend', '@f03', '@base'] }, async ({ page, onCleanup }) => {
+test('Скрытие и показ шкалы тренда', { tag: ['@trend', '@f03', '@base', '@case-0087'] }, async ({ page, onCleanup }) => {
   const name = 'TrendUiScale';
   onCleanup(async () => {
     await removeOperatorTrend(page, name);

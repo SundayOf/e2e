@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
   await openProject(page, projectName);
 });
 
-test('Создание, изменение и удаление виртуального устройства', { tag: ['@project', '@base'] }, async ({ page, onCleanup }) => {
+test('Создание, изменение и удаление виртуального устройства', { tag: ['@project', '@base', '@case-0012'] }, async ({ page, onCleanup }) => {
   const originalName = 'Датчик уровня';
   const editedName = 'Датчик уровня бака';
   await openDeviceTree(page);
@@ -39,7 +39,7 @@ test('Создание, изменение и удаление виртуаль�
   await renameVirtualDevice(page, originalName, editedName);
 });
 
-test('Создание, изменение и удаление тега', { tag: ['@tags', '@base'] }, async ({ page, onCleanup }) => {
+test('Создание, изменение и удаление тега', { tag: ['@tags', '@base', '@case-0013'] }, async ({ page, onCleanup }) => {
   const deviceName = 'Клапаны бака';
   const originalName = 'Клапан подачи';
   const editedName = 'Входной клапан';
@@ -60,7 +60,7 @@ test('Создание, изменение и удаление тега', { tag:
   await expect(page.locator('#table_option tr').filter({ hasText: editedName })).toBeVisible();
 });
 
-test('Создание, изменение и удаление формулы', { tag: ['@tags', '@base'] }, async ({ page, onCleanup }) => {
+test('Создание, изменение и удаление формулы', { tag: ['@tags', '@base', '@case-0014'] }, async ({ page, onCleanup }) => {
   const deviceName = 'FormulaDevice';
   const name = 'FormulaTest';
   onCleanup(async () => {
@@ -83,7 +83,7 @@ test('Создание, изменение и удаление формулы', 
   await expect(row).not.toContainText('Fx');
 });
 
-test('Создание, изменение и удаление аварии', { tag: ['@alarm', '@base'] }, async ({ page, onCleanup }) => {
+test('Создание, изменение и удаление аварии', { tag: ['@alarm', '@base', '@case-0015'] }, async ({ page, onCleanup }) => {
   const editedName = 'Критический уровень бака';
   onCleanup(async () => {
     await cleanupAlarmTag(page, [editedName]);
@@ -103,7 +103,7 @@ test('Создание, изменение и удаление аварии', { 
   await expect(rows.filter({ hasText: editedName })).toHaveCount(0);
 });
 
-test('Создание, изменение и удаление мнемосхемы', { tag: ['@mnemonic', '@base'] }, async ({ page, onCleanup }) => {
+test('Создание, изменение и удаление мнемосхемы', { tag: ['@mnemonic', '@base', '@case-0016'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const originalName = 'Бак тест';
   const editedName = 'Бак тест 2';
@@ -124,7 +124,7 @@ test('Создание, изменение и удаление мнемосхе�
   await expect(find(editedName)).toBeVisible();
 });
 
-test('Создание, изменение и удаление ссылки меню', { tag: ['@menu', '@base'] }, async ({ page, onCleanup }) => {
+test('Создание, изменение и удаление ссылки меню', { tag: ['@menu', '@base', '@case-0017'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const targetName = 'MenuCrudTarget';
   const originalName = 'MenuCrud';
@@ -160,7 +160,7 @@ test('Создание, изменение и удаление ссылки ме
   await expect(page.locator('#menu_main').getByText(editedName, { exact: true })).toBeVisible();
 });
 
-test('Создание, изменение и удаление тренда, секции и тега', { tag: ['@trend', '@base'] }, async ({ page, onCleanup }) => {
+test('Создание, изменение и удаление тренда, секции и тега', { tag: ['@trend', '@base', '@case-0018'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const deviceName = 'TrendCrudDevice';
   const originalName = 'Тренд тест';

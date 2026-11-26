@@ -5,10 +5,10 @@ import { deleteViewRow, openViewList, viewRow } from './helpers/view';
 import { saveOwned } from './helpers/owned';
 
 for (const item of [
-  { kind: 'карты', menu: 'Карты', heading: 'Карты', form: '#form_edit_map', name: 'План проверки', path: '/save_map/', question: 'Удалить карту(ы)?', tag: '@map' },
-  { kind: 'камеры', menu: 'Камеры IP', heading: 'Камеры', form: '#form_edit_camera', name: 'Камера проверки', path: '/save_camera/', question: 'Удалить камеру(ы)?', tag: '@camera' },
+  { caseId: 'case-0063', kind: 'карты', menu: 'Карты', heading: 'Карты', form: '#form_edit_map', name: 'План проверки', path: '/save_map/', question: 'Удалить карту(ы)?', tag: '@map' },
+  { caseId: 'case-0064', kind: 'камеры', menu: 'Камеры IP', heading: 'Камеры', form: '#form_edit_camera', name: 'Камера проверки', path: '/save_camera/', question: 'Удалить камеру(ы)?', tag: '@camera' },
 ]) {
-  test(`Отображение спецсимволов в названии ${item.kind}`, { tag: ['@security', '@access', '@sec09', '@pen01', item.tag, '@mixed', '@permissions'] }, async ({ page, onCleanup }) => {
+  test(`Отображение спецсимволов в названии ${item.kind}`, { tag: ['@security', '@access', '@sec09', '@pen01', item.tag, '@mixed', '@permissions', `@${item.caseId}`] }, async ({ page, onCleanup }) => {
     test.setTimeout(90_000);
     const checkSafe = await watchScriptMarker(page);
     const form = page.locator(item.form);

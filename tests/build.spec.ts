@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
   await openProject(page, projectName);
 });
 
-test('Открытие формы драйвера без сохранения', { tag: ['@project', '@base'] }, async ({ page }) => {
+test('Открытие формы драйвера без сохранения', { tag: ['@project', '@base', '@case-0008'] }, async ({ page }) => {
   await page.locator('#panel_right [title="Драйверы"]').click();
   await expect(page.locator('#header_main > div:first-child')).toContainText('Драйверы');
   const count = await page.locator('#header_main #count_data').textContent();
@@ -28,7 +28,7 @@ test('Открытие формы драйвера без сохранения',
   await expect(page.locator('#header_main #count_data')).toHaveText(count ?? '');
 });
 
-test('Просмотр пользователей онлайн', { tag: ['@access', '@base'] }, async ({ page }) => {
+test('Просмотр пользователей онлайн', { tag: ['@access', '@base', '@case-0009'] }, async ({ page }) => {
   await page.locator('#panel_right [title="Пользователи"]').click();
   await page.locator('#header_main .btn_add[onclick="os.users.info_connect();"]').click();
   await expect(page.locator('#count_connect_users')).toBeVisible();
@@ -38,7 +38,7 @@ test('Просмотр пользователей онлайн', { tag: ['@acces
   await expect(page.locator('#header_main > div:first-child')).toContainText('Пользователи');
 });
 
-test('Отображение тега в таблице', { tag: ['@tags', '@tagtable', '@base'] }, async ({ page, onCleanup }) => {
+test('Отображение тега в таблице', { tag: ['@tags', '@tagtable', '@base', '@case-0010'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const deviceName = 'TagTableDevice';
   const title = 'Таблицы тегов';
@@ -84,7 +84,7 @@ test('Отображение тега в таблице', { tag: ['@tags', '@tag
   await expect(viewRow(page, name)).toHaveCount(0);
 });
 
-test('Запись значения по триггеру', { tag: ['@trigger', '@base'] }, async ({ page, onCleanup }) => {
+test('Запись значения по триггеру', { tag: ['@trigger', '@base', '@case-0011'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const deviceName = 'Датчик триггера';
   const triggerName = 'Запись уровня';

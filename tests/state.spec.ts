@@ -5,7 +5,7 @@ import {
 } from './helpers/scada';
 import { alarmName, alarmTag, cleanupAlarmTag, prepareAlarmTag } from './helpers/alarm';
 
-test('Снятие аварии при возврате к порогу', { tag: ['@alarm', '@base'] }, async ({ page, onCleanup }) => {
+test('Снятие аварии при возврате к порогу', { tag: ['@alarm', '@base', '@case-0055'] }, async ({ page, onCleanup }) => {
   await signIn(page);
   await ensureProject(page, projectName);
   await openProject(page, projectName);

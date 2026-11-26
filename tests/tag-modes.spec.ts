@@ -5,7 +5,7 @@ import {
 } from './helpers/scada';
 import { replayUiPost } from './helpers/security';
 
-test('Включение и отключение чтения и записи тега', { tag: ['@tags', '@tag08', '@base'] }, async ({ page, onCleanup }) => {
+test('Включение и отключение чтения и записи тега', { tag: ['@tags', '@tag08', '@base', '@case-0074'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
   const device = 'Режимы тега';
   const tag = 'Проверяемый';

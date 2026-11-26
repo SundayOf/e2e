@@ -6,7 +6,7 @@ import { expect, test } from './helpers/test';
 import { ensureProject, openProject, projectName, signIn, signOut, isAdminRun } from './helpers/scada';
 import { deleteMnemonic, ensureMnemonic, openMnemonicEditor, saveMnemonicEditor } from './helpers/mnemonic';
 
-test('Доступ к загрузке шрифта и применение к тексту схемы', { tag: ['@settings', '@set03', '@set04', '@base'] }, async ({ page, onCleanup }, testInfo) => {
+test('Доступ к загрузке шрифта и применение к тексту схемы', { tag: ['@settings', '@set03', '@set04', '@base', '@case-0053'] }, async ({ page, onCleanup }, testInfo) => {
   test.setTimeout(90_000);
   await signIn(page);
   await ensureProject(page, projectName);

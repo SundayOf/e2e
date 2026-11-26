@@ -3,12 +3,111 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>История тестов</title>
+  <title>Тесты</title>
+  <script>
+    if (/^#diagnostics\/trace\/[a-f0-9]{64}$/.test(location.hash)) {
+      document.documentElement.classList.add('trace-restoring');
+      try {
+        const theme = localStorage.getItem('theme');
+        document.documentElement.classList.toggle('dark-mode', theme === 'dark-mode' || (theme !== 'light-mode' && matchMedia('(prefers-color-scheme: dark)').matches));
+      } catch {}
+    }
+  </script>
   <link rel="stylesheet" href="/app.css">
-  <script src="/app.js" defer></script>
+  <script src="/app.js" type="module"></script>
 </head>
 <body>
+<!-- status-icons -->
+<div id="connection-notice" popover="manual" role="status" aria-live="polite" aria-atomic="true"></div>
 <main>
+  <nav class="page-tabs" aria-label="Разделы">
+    <a href="#launch" data-view="launch">Запуск</a>
+    <a href="#launch/execution" id="execution-link" aria-label="Выполнение тестов"><span id="launch-status" aria-hidden="true" style="visibility:hidden"></span></a>
+    <a href="#reports" data-view="reports" class="active" aria-current="page">Отчёты</a>
+    <a href="#diagnostics" data-view="diagnostics">Диагностика</a>
+    <a href="#documentation" data-view="documentation">Документация</a>
+  </nav>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <section id="launch-view" hidden>
+    <div class="launch-toolbar">
+      <div class="launch-tabs" role="tablist" aria-label="Запуск тестов">
+        <button type="button" id="launch-selection-tab" role="tab" aria-controls="launch-form" aria-selected="true">Выбор тестов</button>
+        <button type="button" id="launch-execution-tab" role="tab" aria-controls="execution-view" aria-selected="false" tabindex="-1">Выполнение</button>
+      </div>
+      <button type="submit" form="launch-form" class="primary" id="launch-start" disabled>Запустить</button>
+      <button type="button" class="danger" id="launch-stop" hidden disabled>Остановить</button>
+    </div>
+    <form id="launch-form" role="tabpanel" aria-labelledby="launch-selection-tab">
+      <div class="launch-options">
+        <label>Роль<select id="launch-role"><option value="user">user</option><option value="admin">admin</option></select></label>
+        <label for="launch-workers">workers</label><input id="launch-workers" type="number" min="1" step="1" value="1" required>
+        <label class="check"><input id="launch-headed" type="checkbox" checked> headed</label>
+      </div>
+      <div class="catalog-filters">
+        <label>Раздел<select id="launch-section"></select></label>
+        <label>Назначение<select id="launch-purpose"></select></label>
+        <label>Право<select id="launch-permission"></select></label>
+        <button type="button" id="launch-catalog-refresh" aria-label="Обновить каталог" title="Обновить каталог">↻</button>
+      </div>
+      <div class="case-toolbar">
+        <input id="case-search" type="search" placeholder="Найти кейс" aria-label="Поиск кейсов для запуска">
+        <button type="button" id="select-cases">Выбрать все</button>
+        <button type="button" id="clear-cases">Снять выбор</button>
+        <span id="selected-count" class="hint"></span>
+      </div>
+      <fieldset id="case-options"><legend class="sr-only">Кейсы для запуска</legend><div id="case-list"></div></fieldset>
+      <pre id="launch-command" aria-label="Команда запуска"></pre>
+    </form>
+    <section id="execution-view" role="tabpanel" aria-labelledby="launch-execution-tab" hidden>
+      <div class="execution-heading"><h2 id="execution-title">Выполнение</h2><time id="execution-time" class="hint"></time></div>
+      <div class="execution-summary"><span id="runner-status" role="status" aria-live="polite"></span><span id="execution-completed" class="hint"></span><a id="runner-report" href="#reports" hidden>Открыть отчёт</a></div>
+      <progress id="execution-progress" aria-label="Выполнение тестов" max="1" value="0" hidden></progress>
+      <div id="execution-counts" class="execution-counts" hidden>
+        <span id="execution-passed" class="passed" title="Пройдено"></span>
+        <span id="execution-failed" class="failed" title="Ошибки"></span>
+        <span id="execution-skipped" class="skipped" title="Пропущено"></span>
+      </div>
+      <p id="execution-empty" class="hint">Тесты ещё не запускались.</p>
+      <div id="execution-tests" role="list" aria-label="Выполнение тестов"></div>
+      <details id="execution-log" hidden><summary>Лог запуска</summary><pre id="runner-output" aria-label="Вывод запуска"></pre></details>
+    </section>
+  </section>
+  <section id="diagnostics-view" hidden>
+    <button type="button" id="diagnostics-drop">
+      <strong>Перетащите trace.zip</strong>
+      <span class="hint">или нажмите, чтобы выбрать файл</span>
+    </button>
+    <input type="file" id="diagnostics-file" accept=".zip" hidden>
+    <h2 class="diagnostics-recent-title">Недавние файлы</h2>
+    <p id="diagnostics-empty" class="hint">Недавних файлов пока нет.</p>
+    <ul id="diagnostics-recent"></ul>
+    <dialog id="diagnostics-choice" aria-labelledby="diagnostics-choice-title">
+      <header>
+        <button type="button" class="close" aria-label="Закрыть выбор вкладки">×</button>
+      </header>
+      <h2 id="diagnostics-choice-title"></h2>
+      <div class="diagnostics-choice-actions">
+        <button type="button" id="diagnostics-current" autofocus>В текущей вкладке</button>
+        <button type="button" id="diagnostics-new">В новой вкладке</button>
+      </div>
+    </dialog>
+    <dialog id="diagnostics-viewer" aria-label="Просмотр trace"></dialog>
+  </section>
+  <section id="documentation-view" hidden>
+    <h1 class="documentation-title">Документация</h1>
+    <div class="documentation-options">
+      <label>Раздел<select id="documentation-section"></select></label>
+      <label>Назначение<select id="documentation-purpose"></select></label>
+      <label>Право<select id="documentation-permission"></select></label>
+      <input id="documentation-search" type="search" placeholder="Найти проверку" aria-label="Поиск в документации">
+      <button type="button" id="documentation-catalog-refresh" aria-label="Обновить каталог" title="Обновить каталог">↻</button>
+    </div>
+    <div class="documentation-layout">
+      <aside class="documentation-sidebar"><div id="documentation-nav" role="navigation" aria-label="Разделы документации"></div></aside>
+      <div id="documentation"></div>
+    </div>
+  </section>
+  <section id="reports-view">
   <div class="toolbar">
     <nav aria-label="Результаты прогонов" id="filters"></nav>
     <div class="tools">
@@ -19,20 +118,34 @@
   </div>
   <div class="search-row">
     <input id="search" type="search" placeholder="Найти отчёт" aria-label="Поиск прогонов">
-    <div class="storage">
-      <div id="storage-label"></div>
-      <div id="storage-progress" role="progressbar" aria-label="Занятое место в истории отчётов" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+    <button id="storage-open" type="button">Хранилище</button>
+  </div>
+  <div id="runs" aria-label="Прогоны"></div>
+  </section>
+</main>
+
+<dialog id="storage-dialog" aria-labelledby="storage-title">
+  <header><h2 id="storage-title">Хранилище</h2><button type="button" class="close" aria-label="Закрыть хранилище">×</button></header>
+  <div class="form-body">
+    <p id="storage-notice" role="status" aria-live="polite"></p>
+    <section aria-label="Занятое место">
+      <div class="storage-summary"><div id="storage-label">—</div><span id="storage-files" class="hint"></span></div>
+      <div id="storage-progress" role="progressbar" aria-label="Занятое место в истории отчётов" aria-valuemin="0">
         <span id="storage-saved"></span><span id="storage-temporary"></span>
       </div>
-      <div class="storage-legend">
+      <div class="storage-legend" hidden>
         <span><i class="saved-dot" aria-hidden="true"></i>Отчёты <span id="saved-size"></span></span>
         <span><i class="temporary-dot" aria-hidden="true"></i>Временные <span id="temporary-size"></span></span>
       </div>
-    </div>
+      <p id="storage-incomplete" class="hint" role="status" aria-live="polite"></p>
+    </section>
+    <p id="storage-measured" class="hint"></p>
   </div>
-  <div id="notice" role="status" aria-live="polite"></div>
-  <div id="runs" aria-label="Прогоны"></div>
-</main>
+  <footer>
+    <span id="storage-busy" role="status" aria-label="Идёт пересчёт" hidden><svg class="storage-spinner" width="16" height="16" aria-hidden="true"><use href="#spinner"/></svg></span>
+    <button type="button" id="storage-recalculate" disabled>Пересчитать</button>
+  </footer>
+</dialog>
 
 <dialog id="settings-dialog" aria-labelledby="settings-title">
   <form id="settings-form">

@@ -4,7 +4,7 @@ import {
   openDeviceTags, openDeviceTree, openProject, projectName, setTagValue, signIn, currentUser,
 } from './helpers/scada';
 
-test('Включение и отключение журнала событий тега', { tag: ['@tags', '@tag10', '@base'] }, async ({ page, onCleanup }) => {
+test('Включение и отключение журнала событий тега', { tag: ['@tags', '@tag10', '@base', '@case-0072'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
   const device = 'Журналирование тега';
   const tag = 'Значение';

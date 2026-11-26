@@ -3,7 +3,7 @@ import { allowTagGroupWrite, expectTagAcl, getTestGroup, openTestUsers, setTestG
 import { replayUiPost } from './helpers/security';
 import { deleteVirtualDeviceIfPresent, ensureVirtualDevice, ensureVirtualTag, openDeviceTags, openDeviceTree, openProject, projectName, renameVirtualDevice, setTagValue, signIn, signInAsAdmin, signOut } from './helpers/scada';
 
-test('Запрет записи чужого тега подменой номера', { tag: ['@access', '@security', '@tags', '@sec03', '@mixed', '@permissions'] }, async ({ page, onCleanup }) => {
+test('Запрет записи чужого тега подменой номера', { tag: ['@access', '@security', '@tags', '@sec03', '@mixed', '@permissions', '@case-0070'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
   const device = 'Контроль доступа';
   const allowed = 'Разрешённый уровень', denied = 'Закрытый уровень';
@@ -74,7 +74,7 @@ test('Запрет записи чужого тега подменой номе�
   await expect(deniedRow.locator('td[id^="v"]')).toHaveText('0');
 });
 
-test('Запрет изменения устройства без права', { tag: ['@access', '@security', '@rights', '@project', '@sec04', '@mixed', '@permissions'] }, async ({ page, onCleanup }) => {
+test('Запрет изменения устройства без права', { tag: ['@access', '@security', '@rights', '@project', '@sec04', '@mixed', '@permissions', '@case-0071'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
   const original = 'Защищённый датчик', edited = 'Проверенный датчик';
   let role: 'admin' | 'operator' | 'none' = 'none';

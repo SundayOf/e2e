@@ -1,3 +1,9 @@
+import { setupCatalogUI } from './catalog-ui.mjs';
+import { statusIcon } from './execution-ui.mjs';
+import { setupDiagnosticsUI } from './diagnostics-ui.mjs';
+import { setupStorageUI } from './storage-ui.mjs';
+import { connectionStatus } from './connection-notice.mjs';
+
 const $ = selector => document.querySelector(selector);
 const labels = { passed: 'Пройден', failed: 'Ошибка', timedout: 'Таймаут', interrupted: 'Прерван', running: 'Выполняется', skipped: 'Пропущен', notRun: 'Не запускался' };
 const filters = [
@@ -13,6 +19,7 @@ let filter = 'all';
 let pendingAction;
 let refreshId = 0;
 let snapshot;
+let catalogUI;
 
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 function syncTheme() {
@@ -65,8 +72,14 @@ async function request(path, data) {
 
 async function refresh() {
   const id = ++refreshId;
+  const generation = connectionGeneration;
   const next = await request('state');
-  if (id !== refreshId) return;
+  if (id !== refreshId || generation !== connectionGeneration) return;
+  applyState(next);
+}
+
+function applyState(next) {
+  if (state?.token === next.token && Number.isInteger(next.revision) && next.revision < state.revision) return;
   const nextSnapshot = JSON.stringify(next);
   if (nextSnapshot === snapshot) return;
   snapshot = nextSnapshot;
@@ -74,6 +87,7 @@ async function refresh() {
   $('#settings').disabled = false;
   $('#cleanup').disabled = false;
   render();
+  catalogUI?.update();
 }
 
 function button(text, action, className) {
@@ -97,18 +111,6 @@ function render() {
     node.append(element('span', state.runs.filter(matches).length, 'count'));
     return node;
   }));
-  const max = state.settings.maxBytes;
-  $('#storage-label').textContent = `${size(state.bytes)} / ${max ? size(max) : 'без лимита'}`;
-  const scale = Math.max(max, state.bytes, 1);
-  $('#storage-saved').style.width = `${state.savedBytes / scale * 100}%`;
-  $('#storage-temporary').style.width = `${state.temporaryBytes / scale * 100}%`;
-  $('#saved-size').textContent = size(state.savedBytes);
-  $('#temporary-size').textContent = size(state.temporaryBytes);
-  $('#storage-progress').setAttribute('aria-valuemax', String(max || scale));
-  $('#storage-progress').setAttribute('aria-valuenow', String(Math.min(state.bytes, max || scale)));
-  $('#storage-progress').setAttribute('aria-valuetext', `Отчёты: ${size(state.savedBytes)}. Временные: ${size(state.temporaryBytes)}.`);
-  $('#storage-progress').className = max && state.bytes > max ? 'over' : '';
-  $('#storage-progress').title = state.unreadable ? 'Некоторые файлы недоступны; размер неполный.' : 'Место, занятое историей отчётов';
   const query = $('#search').value.trim().toLowerCase();
   const matches = filters.find(([key]) => key === filter)[2];
   const visible = state.runs.filter(run => matches(run) && `${runTitle(run)} ${run.id} ${(run.selection || []).join(' ')} ${run.revision || ''}`.toLowerCase().includes(query));
@@ -126,30 +128,26 @@ function runCard(run) {
   const card = element('article', undefined, 'run');
   card.dataset.id = run.id;
   const header = element('div', undefined, 'run-header');
-  const symbol = run.status === 'passed' ? '✓' : run.status === 'running' ? '◷' : run.status === 'skipped' ? '−' : '×';
-  const icon = element('span', symbol, `status-icon ${run.status}`);
-  if (['failed', 'timedout'].includes(run.status)) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 16 16');
-    svg.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M3.72 3.72a.75.75 0 011.06 0L8 6.94l3.22-3.22a.75.75 0 111.06 1.06L9.06 8l3.22 3.22a.75.75 0 11-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 01-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 010-1.06z');
-    svg.append(path);
-    icon.replaceChildren(svg);
-  }
+  const icon = statusIcon(element, run.status);
   icon.title = labels[run.status] || run.status;
   const main = element('div', undefined, 'run-main');
   const title = runTitle(run);
-  const partial = !run.reportUrl && run.tests?.length;
-  const name = element(run.reportUrl ? 'a' : partial ? 'button' : 'span', title, partial ? 'run-title result-link' : 'run-title');
+  const finished = run.status !== 'running';
+  const diagnostics = finished && (run.artifacts?.length || run.artifactArchiveUrl);
+  const expand = !run.reportUrl && diagnostics;
+  const name = element(run.reportUrl ? 'a' : expand ? 'button' : 'span', title, expand ? 'run-title result-link' : 'run-title');
   if (run.reportUrl) name.href = run.reportUrl;
   name.dataset.focus = `${run.id}-open`;
   const meta = element('div', undefined, 'run-meta');
-  for (const text of [new Date(run.started).toLocaleString('ru-RU'), labels[run.status] || run.status, run.total === undefined ? null : `Тестов: ${run.total}`, size(run.bytes)]) {
+  for (const text of [new Date(run.started).toLocaleString('ru-RU'), labels[run.status] || run.status, run.total === undefined ? null : `Тестов: ${run.total}`, run.bytes == null ? 'Размер не рассчитан' : size(run.bytes)]) {
     if (text) meta.append(element('span', text));
   }
   if (run.pinned) meta.append(element('span', 'Закреплён', 'pinned'));
-  if (partial) meta.append(element('span', `Завершено: ${run.tests.filter(test => ['passed', 'failed', 'timedout', 'skipped'].includes(test.status)).length} из ${run.tests.length}`));
+  if (!run.reportUrl && run.status !== 'running') {
+    const unavailable = element('span', 'HTML-отчёт не сформирован', 'report-unavailable');
+    unavailable.title = run.status === 'interrupted' ? 'Запуск прерван до формирования HTML-отчёта.' : 'Готовый HTML-отчёт отсутствует.';
+    meta.append(unavailable);
+  }
   main.append(name, meta);
   const actions = element('div', undefined, 'run-actions');
   const pin = button(run.pinned ? 'Открепить' : 'Закрепить', async () => {
@@ -165,8 +163,8 @@ function runCard(run) {
   actions.append(remove);
   header.append(icon, main, actions);
   const details = element('details');
-  const summary = element('summary', partial ? 'Результаты' : 'Сведения');
-  if (partial) name.addEventListener('click', () => { details.open = true; });
+  const summary = element('summary', diagnostics && !run.reportUrl ? 'Диагностика' : 'Сведения');
+  if (expand) name.addEventListener('click', () => { details.open = true; });
   summary.dataset.focus = `${run.id}-details`;
   details.append(summary);
   const content = element('div', undefined, 'details-body');
@@ -174,32 +172,39 @@ function runCard(run) {
   if (run.revision) content.append(element('p', `Версия: ${run.revision}`));
   if (run.archiveError) content.append(element('p', `Архивирование: ${run.archiveError}`, 'failed'));
   if (run.unreadable) content.append(element('p', 'Часть файлов недоступна. Автоочистка этот прогон не удалит.', 'failed'));
-  if (partial) {
-    const list = element('ul', undefined, 'test-results');
-    for (const test of run.tests) {
-      const row = element('li');
-      const heading = element('div', undefined, 'test-heading');
-      heading.append(element('span', labels[test.status] || test.status, `test-status ${test.status}`), element('span', test.title));
-      row.append(heading);
-      const meta = [test.project, test.duration === undefined ? null : `${(test.duration / 1000).toFixed(1)} с`, test.retry ? `Повтор: ${test.retry}` : null].filter(Boolean);
-      if (meta.length) row.append(element('div', meta.join(' · '), 'run-meta'));
-      for (const error of test.errors || []) row.append(element('pre', error, 'test-error'));
-      for (const attachment of test.attachments) {
-        const link = element('a', attachment.name);
-        link.href = attachment.url;
-        const file = element('div');
-        file.append(link);
-        row.append(file);
+  if (diagnostics) {
+    const section = element('section', undefined, 'run-diagnostics');
+    section.append(element('strong', 'Файлы запуска'));
+    if (run.artifactArchiveUrl) {
+      const archive = element('a', 'Скачать все файлы');
+      archive.href = run.artifactArchiveUrl;
+      archive.download = `${run.id}-artifacts.zip`;
+      archive.dataset.focus = `${run.id}-artifacts`;
+      section.append(archive);
+    }
+    const list = element('ul');
+    for (const file of run.artifacts || []) {
+      const row = element('li', undefined, 'diagnostic-file');
+      row.append(element('span', `${file.name} (${size(file.bytes)})`, 'diagnostic-name'));
+      if (file.traceUrl) {
+        const trace = element('a', 'Открыть trace');
+        trace.href = file.traceUrl;
+        trace.target = '_blank';
+        trace.rel = 'noopener';
+        trace.dataset.focus = `${run.id}-trace-${file.name}`;
+        row.append(trace);
       }
+      const download = element('a', 'Скачать');
+      download.href = file.url;
+      download.download = file.name.split('/').at(-1);
+      download.dataset.focus = `${run.id}-artifact-${file.name}`;
+      row.append(download);
       list.append(row);
     }
-    content.append(list);
-  } else if (run.selection?.length && (run.selection.length > 1 || run.selection[0] !== title)) {
-    const list = element('ul');
-    for (const title of run.selection) list.append(element('li', title));
-    content.append(list);
+    section.append(list);
+    content.append(section);
   }
-  if (run.downloads.length) {
+  if (finished && run.downloads.length) {
     content.append(element('strong', 'Сохранённые файлы'));
     const list = element('ul');
     for (const file of run.downloads) {
@@ -220,7 +225,7 @@ function runCard(run) {
 
 function confirmDeletion(runs, action, text) {
   $('#confirm-title').textContent = runs.length === 1 ? 'Удалить прогон?' : `Удалить прогоны: ${runs.length}?`;
-  $('#confirm-text').textContent = text || `Будут удалены отчёты и файлы этих прогонов: ${size(runs.reduce((sum, run) => sum + run.bytes, 0))}.`;
+  $('#confirm-text').textContent = text || `Будут удалены отчёты и файлы этих прогонов${runs.some(run => run.bytes == null || run.unreadable) ? '. Размер не рассчитан полностью.' : `: ${size(runs.reduce((sum, run) => sum + run.bytes, 0))}.`}`;
   $('#confirm-list').replaceChildren(...runs.map(run => element('li', `${new Date(run.started).toLocaleString('ru-RU')} · ${runTitle(run)}`)));
   $('#confirm-dialog .form-error').textContent = '';
   pendingAction = action;
@@ -284,7 +289,70 @@ $('#confirm-action').addEventListener('click', async event => {
   finally { $('#confirm-action').disabled = false; }
 });
 
-refresh().catch(error => notice(error.message, true));
-setInterval(() => {
-  if (!document.hidden && !document.querySelector('dialog[open]')) refresh().catch(error => notice(error.message, true));
-}, 3000);
+let socket;
+let reconnectTimer;
+let reconnectDelay = 500;
+let disposed = false;
+let connectionGeneration = 0;
+
+async function connect() {
+  if (disposed) return;
+  const generation = ++connectionGeneration;
+  try {
+    const data = await request('bootstrap');
+    if (disposed || generation !== connectionGeneration) return;
+    applyState(data.state);
+    if (!catalogUI) catalogUI = setupCatalogUI({ request, notice, getHistory: () => state, element, button, bootstrap: data });
+    else { catalogUI.setRunner(data.runner, true); await catalogUI.setDocuments(data); }
+    if (disposed || generation !== connectionGeneration) return;
+    const url = new URL('/api/updates', location.href);
+    url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    for (const [role, version] of Object.entries(catalogUI.versions())) url.searchParams.set(role, version);
+    const client = new WebSocket(url, ['report-updates', state.token]);
+    socket = client;
+    client.onopen = () => {
+      if (socket !== client || disposed) return;
+      reconnectDelay = 500;
+      catalogUI.setConnected(true);
+      connectionStatus('main', true);
+    };
+    client.onmessage = event => {
+      if (socket !== client || disposed) return;
+      try {
+        const { type, data } = JSON.parse(event.data);
+        if (type === 'snapshot') { applyState(data.state); catalogUI.setRunner(data.runner); }
+        else if (type === 'state') applyState(data);
+        else if (type === 'runner') catalogUI.setRunner(data);
+        else if (type === 'documentation') catalogUI.setDocuments(data).catch(error => notice(error.message, true));
+        else if (type === 'documentation-error') catalogUI.setCatalogError(data.message);
+        else if (type === 'error') notice(data.message, true);
+      } catch (error) { notice(error.message, true); }
+    };
+    client.onclose = () => { if (socket === client) { socket = null; retry(); } };
+    client.onerror = () => { if (socket === client) client.close(); };
+  } catch { if (generation === connectionGeneration) retry(); }
+}
+
+function retry() {
+  if (disposed || reconnectTimer) return;
+  catalogUI?.setConnected(false);
+  connectionStatus('main', false);
+  reconnectTimer = setTimeout(() => { reconnectTimer = null; connect(); }, reconnectDelay);
+  reconnectDelay = Math.min(reconnectDelay * 2, 10_000);
+}
+
+window.addEventListener('pagehide', () => {
+  disposed = true;
+  connectionGeneration++;
+  clearTimeout(reconnectTimer);
+  reconnectTimer = null;
+  const previous = socket;
+  socket = null;
+  previous?.close();
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) { disposed = false; connect(); }
+});
+setupDiagnosticsUI({ element, button, notice });
+setupStorageUI();
+connect();

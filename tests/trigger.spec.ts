@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   await openProject(page, projectName);
 });
 
-test('Изменение порога триггера', { tag: ['@trigger', '@trg02', '@base'] }, async ({ page, onCleanup }) => {
+test('Изменение порога триггера', { tag: ['@trigger', '@trg02', '@base', '@case-0094'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const device = 'Датчик порога', name = 'Порог уровня';
   onCleanup(async () => {
@@ -31,7 +31,7 @@ test('Изменение порога триггера', { tag: ['@trigger', '@t
   await expect(dest).toHaveText('1');
 });
 
-test('Отсутствие повторной записи при активном триггере', { tag: ['@trigger', '@trg03', '@base'] }, async ({ page, onCleanup }) => {
+test('Отсутствие повторной записи при активном триггере', { tag: ['@trigger', '@trg03', '@base', '@case-0095'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const device = 'Датчик перехода', name = 'Переход уровня';
   onCleanup(async () => {
@@ -45,7 +45,7 @@ test('Отсутствие повторной записи при активно
   await expectTagValueUnchanged(dest, '0', () => setTagValue(page, 'Source', 2));
 });
 
-test('Повторная запись при новом срабатывании триггера', { tag: ['@trigger', '@trg04', '@base'] }, async ({ page, onCleanup }) => {
+test('Повторная запись при новом срабатывании триггера', { tag: ['@trigger', '@trg04', '@base', '@case-0096'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const device = 'Датчик возврата', name = 'Повтор уровня';
   onCleanup(async () => {

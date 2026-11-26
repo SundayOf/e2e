@@ -64,7 +64,7 @@ test.beforeEach(async ({ page }) => {
   await openUsers(page);
 });
 
-test('Сохранение членства в группе', { tag: ['@access', '@rights', '@mixed', '@permissions'] }, async ({ page, onCleanup }, info) => {
+test('Сохранение членства в группе', { tag: ['@access', '@rights', '@mixed', '@permissions', '@case-0058'] }, async ({ page, onCleanup }, info) => {
   const initiallyEnabled = await getTestGroup(page);
   onCleanup(async () => {
     if (info.status !== info.expectedStatus) await page.screenshot({ path: info.outputPath('Rights before cleanup.png'), timeout: 3000 }).catch(() => {});
@@ -79,7 +79,7 @@ test('Сохранение членства в группе', { tag: ['@access',
   expect(await getTestGroup(page)).toBe(!initiallyEnabled);
 });
 
-test('Сохранение выбранных прав', { tag: ['@access', '@rights', '@mixed', '@permissions'] }, async ({ page, onCleanup }, info) => {
+test('Сохранение выбранных прав', { tag: ['@access', '@rights', '@mixed', '@permissions', '@case-0059'] }, async ({ page, onCleanup }, info) => {
   const initiallyEnabled = await getTestGroup(page);
   onCleanup(async () => {
     if (info.status !== info.expectedStatus) await page.screenshot({ path: info.outputPath('Rights before cleanup.png'), timeout: 3000 }).catch(() => {});
@@ -97,7 +97,7 @@ test('Сохранение выбранных прав', { tag: ['@access', '@ri
   expect(reloaded).toEqual(immediate);
 });
 
-test('Запись тега по праву группы', { tag: ['@access', '@rights', '@g03', '@mixed', '@permissions'] }, async ({ page, onCleanup }, info) => {
+test('Запись тега по праву группы', { tag: ['@access', '@rights', '@g03', '@mixed', '@permissions', '@case-0060'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(60_000);
   const deviceName = 'GroupAccessDevice';
   const tagName = 'GroupValue';
@@ -147,7 +147,7 @@ test('Запись тега по праву группы', { tag: ['@access', '@
   await expect(adminCell).toHaveText('2');
 });
 
-test('Запрет записи тега без права', { tag: ['@access', '@rights', '@s02', '@mixed', '@permissions'] }, async ({ page, onCleanup }, info) => {
+test('Запрет записи тега без права', { tag: ['@access', '@rights', '@s02', '@mixed', '@permissions', '@case-0061'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(60_000);
   const deviceName = 'RestrictedAccessDevice';
   const tagName = 'RestrictedValue';
@@ -222,7 +222,7 @@ test('Запрет записи тега без права', { tag: ['@access', 
   await expect(page.locator('#table_option tr').filter({ hasText: tagName }).locator('td[id^="v"]')).toHaveText('1');
 });
 
-test('Доступ к картам по праву группы', { tag: ['@access', '@rights', '@map', '@g09', '@mixed', '@permissions'] }, async ({ page, onCleanup }, info) => {
+test('Доступ к картам по праву группы', { tag: ['@access', '@rights', '@map', '@g09', '@mixed', '@permissions', '@case-0062'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(90_000);
   const initialGroup = await getTestGroup(page);
   let role: 'test' | 'autotest' | 'none' = 'test';

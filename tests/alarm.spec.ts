@@ -7,7 +7,7 @@ import {
 import { acknowledgeAlarm, alarmEventIds, alarmName, alarmTag, cleanupAlarmTag, prepareAlarmTag, prepareThresholdAlarm } from './helpers/alarm';
 import { getAlarmPanelVisibility, setAlarmPanelVisibility } from './helpers/access';
 
-test('Снятие аварии с учётом гистерезиса', { tag: ['@alarm', '@f05', '@base'] }, async ({ page, onCleanup }) => {
+test('Снятие аварии с учётом гистерезиса', { tag: ['@alarm', '@f05', '@base', '@case-0005'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
   await signIn(page);
   await ensureProject(page, projectName);
@@ -62,7 +62,7 @@ test.describe('Подтверждение аварий', () => {
     await openProject(page, projectName);
   });
 
-  test('Запрет подтверждения аварии без права', { tag: ['@alarm', '@access', '@alm11', '@mixed', '@permissions'] }, async ({ page, onCleanup }) => {
+  test('Запрет подтверждения аварии без права', { tag: ['@alarm', '@access', '@alm11', '@mixed', '@permissions', '@case-0056'] }, async ({ page, onCleanup }) => {
     test.setTimeout(90_000);
     let role: 'admin' | 'operator' | 'none' = 'admin';
     let originalPanel: boolean | undefined;
@@ -125,7 +125,7 @@ test.describe('Подтверждение аварий', () => {
     await acknowledgeAlarm(page, row);
   });
 
-  test('Подтверждение активной аварии и запись в историю', { tag: ['@alarm', '@alm04', '@base'] }, async ({ page, onCleanup }) => {
+  test('Подтверждение активной аварии и запись в историю', { tag: ['@alarm', '@alm04', '@base', '@case-0006'] }, async ({ page, onCleanup }) => {
     test.setTimeout(60_000);
     onCleanup(async () => {
       await cleanupAlarmTag(page);
@@ -148,7 +148,7 @@ test.describe('Подтверждение аварий', () => {
     await expectNewAlarmEvent(page, seen, alarmName, 'Авария устранена. v=0', 'ev_check');
   });
 
-  test('Повторное подтверждение новой аварии', { tag: ['@alarm', '@alm05', '@base'] }, async ({ page, onCleanup }) => {
+  test('Повторное подтверждение новой аварии', { tag: ['@alarm', '@alm05', '@base', '@case-0007'] }, async ({ page, onCleanup }) => {
     test.setTimeout(60_000);
     onCleanup(async () => {
       await cleanupAlarmTag(page);

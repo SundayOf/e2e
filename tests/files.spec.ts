@@ -19,7 +19,7 @@ test.beforeEach(async ({ page, onCleanup }, info) => {
   });
 });
 
-test('Создание и переименование папки и текстового файла', { tag: ['@files', '@fil02', '@fil03', '@base'] }, async ({ page, onCleanup }) => {
+test('Создание и переименование папки и текстового файла', { tag: ['@files', '@fil02', '@fil03', '@base', '@case-0020'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const original = 'Проверка текста', renamed = 'Сохранённые записи';
   onCleanup(async () => {
@@ -54,7 +54,7 @@ test('Создание и переименование папки и текст�
   await expect(fileNode(page, nested)).toHaveCount(0);
 });
 
-test('Загрузка и скачивание файла без повреждений', { tag: ['@files', '@fil04', '@base'] }, async ({ page, onCleanup }) => {
+test('Загрузка и скачивание файла без повреждений', { tag: ['@files', '@fil04', '@base', '@case-0021'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const name = 'Проверка данных';
   const sample = Buffer.from(Array.from({ length: 1024 }, (_, i) => i % 256));
@@ -87,7 +87,7 @@ test('Загрузка и скачивание файла без поврежд�
   expect(createHash('sha256').update(result).digest('hex')).toBe(createHash('sha256').update(sample).digest('hex'));
 });
 
-test('Запрет чтения, изменения и удаления файла без прав', { tag: ['@files', '@fil09', '@access', '@mixed', '@permissions'] }, async ({ page, onCleanup }) => {
+test('Запрет чтения, изменения и удаления файла без прав', { tag: ['@files', '@fil09', '@access', '@mixed', '@permissions', '@case-0057'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
   const name = 'Закрытые записи', filename = 'Журнал доступа.txt';
   const original = 'Контрольная запись: доступ ограничен';

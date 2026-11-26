@@ -4,7 +4,7 @@ import { resolve, join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
-import { inside } from './report-history.mjs';
+import { historyState, inside, readHistory } from './report-history.mjs';
 import { createReportServer } from './report-server.mjs';
 import { setTimeout } from 'node:timers/promises';
 
@@ -73,6 +73,8 @@ test('Three headed runs preserve history, failure traces and files without dupli
   assert.equal(created.length, 3);
   const data = created.map(id => JSON.parse(readFileSync(join(history, id, 'run.json'), 'utf8')));
   assert.deepEqual(data.map(r => r.status), ['passed', 'failed', 'passed']);
+  assert.ok(data.every(run => run.storage?.version === 1), 'Every finalized run persists its storage summary');
+  assert.deepEqual(readHistory(historyRoot), historyState(historyRoot), 'Persisted summaries match actual archived files');
   for (const id of created) {
     const dir = join(history, id);
     assert.equal(existsSync(join(dir, 'results')), false);

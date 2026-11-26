@@ -9,7 +9,7 @@ import { cleanupViewRows, openViewList, viewRow } from './helpers/view';
 
 type FilterWindow = Window & { os: { vars: { keyup: { timer: number | false } } } };
 
-test('Выбор одноимённых тегов из разных веток', { tag: ['@tags', '@tag07', '@base'] }, async ({ page, onCleanup }) => {
+test('Выбор одноимённых тегов из разных веток', { tag: ['@tags', '@tag07', '@base', '@case-0075'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
   const device = 'Иерархия тегов';
   const tableName = 'Таблица выбора тега';

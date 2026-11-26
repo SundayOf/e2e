@@ -4,10 +4,10 @@ import { openProject, projectName, signIn, signInAsAdmin, signOut } from './help
 import { replayUiPost } from './helpers/security';
 
 for (const field of [
-  { id: 'enable_edit_config', title: 'настройка проекта' },
-  { id: 'enable_edit_right', title: 'управление правами' },
+  { caseId: 'case-0066', id: 'enable_edit_config', title: 'Панель конфигурации' },
+  { caseId: 'case-0067', id: 'enable_edit_right', title: 'Пользователи и группы' },
 ]) {
-  test(`Запрет выдачи себе права «${field.title}» через профиль`, { tag: ['@security', '@access', '@rights', '@sec05', '@mixed', '@permissions'] }, async ({ page, onCleanup }) => {
+  test(`Запрет выдачи себе права «${field.title}» через профиль`, { tag: ['@security', '@access', '@rights', '@sec05', '@mixed', '@permissions', `@${field.caseId}`] }, async ({ page, onCleanup }) => {
     test.setTimeout(90_000);
     let role: 'admin' | 'operator' | 'none' = 'none';
     let initialGroup: boolean | undefined;

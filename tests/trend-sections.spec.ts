@@ -12,7 +12,7 @@ type TrendWindow = { os: { trends: { graph: { data: { sections: {
   id: string; title: string; height_relative: number; height: number; trends: Series[];
 }[] } } } } };
 
-test('Высота секций и разделение данных на тренде', { tag: ['@trend', '@trn07', '@base'] }, async ({ page, onCleanup }) => {
+test('Высота секций и разделение данных на тренде', { tag: ['@trend', '@trn07', '@base', '@case-0093'] }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
   const name = 'Секции независимых рядов';
   const device = `${name}Device`;

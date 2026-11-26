@@ -12,7 +12,7 @@ type Point = { dt: number; v1: number };
 type Series = { id: string; values: Point[]; marks: Mark[]; events: Event[] };
 type TrendWindow = { os: { trends: { graph: { select_dt: number; start_dt: number; end_dt: number; data: { is_marks: number; is_events: number; sections: { trends: Series[] }[] } } } } };
 
-test('Добавление и удаление метки на тренде', { tag: ['@trend', '@trn10', '@base'] }, async ({ page, onCleanup }, info) => {
+test('Добавление и удаление метки на тренде', { tag: ['@trend', '@trn10', '@base', '@case-0089'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(120_000);
   const name = 'Метки и события тренда';
   const device = `${name}Device`;

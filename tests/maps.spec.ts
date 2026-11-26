@@ -228,7 +228,7 @@ async function createMapDevice(page: Page, onCleanup: Cleanup, name: string) {
   await expect(row).toHaveAttribute('node_id', deviceId);
 }
 
-test('Центр и масштаб рабочей карты', { tag: ['@map', '@map03', '@base'] }, async ({ page, onCleanup }, info) => {
+test('Центр и масштаб рабочей карты', { tag: ['@map', '@map03', '@base', '@case-0028'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(60_000);
   const initial = { lat: 55.75, lon: 37.62, zoom: 12 };
   const changed = { lat: 59.94, lon: 30.32, zoom: 10 };
@@ -261,7 +261,7 @@ test('Центр и масштаб рабочей карты', { tag: ['@map', '
   }
 });
 
-test('Создание, перемещение и удаление маркера', { tag: ['@map', '@map04', '@base'] }, async ({ page, onCleanup }, info) => {
+test('Создание, перемещение и удаление маркера', { tag: ['@map', '@map04', '@base', '@case-0029'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(60_000);
   const map = await createMap(page, onCleanup, info, 'Объекты водозабора', { lat: 55.75, lon: 37.62, zoom: 12 });
   const initial = { lat: 55.75, lon: 37.62 };
@@ -357,7 +357,7 @@ test('Создание, перемещение и удаление маркер�
   });
 });
 
-test('Движение маркера по координатам из тегов', { tag: ['@map', '@map05', '@base'] }, async ({ page, context, onCleanup }, info) => {
+test('Движение маркера по координатам из тегов', { tag: ['@map', '@map05', '@base', '@case-0030'] }, async ({ page, context, onCleanup }, info) => {
   test.setTimeout(90_000);
   const deviceName = 'Координаты транспорта';
   const names = ['Широта', 'Долгота'];
@@ -447,7 +447,7 @@ test('Движение маркера по координатам из тего�
   }
 });
 
-test('Цвет маркера из тега', { tag: ['@map', '@map06', '@base'] }, async ({ page, context, onCleanup }, info) => {
+test('Цвет маркера из тега', { tag: ['@map', '@map06', '@base', '@case-0031'] }, async ({ page, context, onCleanup }, info) => {
   test.setTimeout(90_000);
   const deviceName = 'Состояние транспорта';
   const tagName = 'Цвет машины';

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { currentUser, ensureProject, openProject, projectName, signIn, signOut } from './helpers/scada';
 
-test('Выход из системы', { tag: ['@access', '@base'] }, async ({ page }) => {
+test('Выход из системы', { tag: ['@access', '@base', '@case-0001'] }, async ({ page }) => {
   await signIn(page);
   await ensureProject(page, projectName);
   await openProject(page, projectName);
@@ -14,7 +14,7 @@ test('Выход из системы', { tag: ['@access', '@base'] }, async ({ p
   await expect(page.locator('#prjName').getByText(projectName, { exact: true })).toHaveCount(0);
 });
 
-test('Отказ во входе неизвестному пользователю', { tag: ['@access', '@base'] }, async ({ page }) => {
+test('Отказ во входе неизвестному пользователю', { tag: ['@access', '@base', '@case-0002'] }, async ({ page }) => {
   await page.goto('/');
   await page.getByRole('textbox', { name: 'Логин' }).fill('e2e_missing_user');
   await page.locator('input[type="password"]').fill('invalid-e2e-password');
@@ -24,7 +24,7 @@ test('Отказ во входе неизвестному пользовател
   await expect(page.locator('#prjName').getByText(projectName, { exact: true })).toHaveCount(0);
 });
 
-test('Закрытие доступа к проектам и пользователям после выхода', { tag: ['@access', '@base', '@s01'] }, async ({ page }) => {
+test('Закрытие доступа к проектам и пользователям после выхода', { tag: ['@access', '@base', '@s01', '@case-0003'] }, async ({ page }) => {
   await signIn(page);
   const projectsLoaded = page.waitForResponse(response => new URL(response.url()).pathname === '/edit_projects/' && response.ok());
   await ensureProject(page, projectName);

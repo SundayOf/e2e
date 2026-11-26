@@ -16,7 +16,7 @@ type TrendWindow = Window & { os: { trends: { graph: {
 
 test.use({ actionTimeout: 10_000 });
 
-test('Изменение состава и размеров компоновщика', { tag: ['@layout', '@lay02', '@lay03', '@lay06', '@base'] }, async ({ page, context, onCleanup }, testInfo) => {
+test('Изменение состава и размеров компоновщика', { tag: ['@layout', '@lay02', '@lay03', '@lay06', '@base', '@case-0027'] }, async ({ page, context, onCleanup }, testInfo) => {
   test.setTimeout(120_000);
   const deviceName = 'Датчик резервуара';
   const tagName = 'Уровень воды';

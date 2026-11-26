@@ -3,7 +3,7 @@ import { createMenuFolder, deleteMenuLink, openMenuEditor } from './helpers/menu
 import { openProject, projectName, signIn, signInAsAdmin, signOut } from './helpers/scada';
 import { scriptMarkers, watchScriptMarker } from './helpers/security';
 
-test('Отображение спецсимволов в названии папки меню', { tag: ['@security', '@access', '@menu', '@sec09', '@pen01', '@mixed', '@permissions'] }, async ({ page, onCleanup }) => {
+test('Отображение спецсимволов в названии папки меню', { tag: ['@security', '@access', '@menu', '@sec09', '@pen01', '@mixed', '@permissions', '@case-0065'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
   const name = 'Раздел проверки ввода';
   const form = page.locator('#form_edit_menu_item');

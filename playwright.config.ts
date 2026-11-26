@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { bootstrapData } from './tests/helpers/bootstrap-data';
 
-const historyRoot = resolve('reports/history');
+const historyRoot = resolve(process.env._SCADA_REPORT_HISTORY_ROOT || 'reports/history');
 const runId = process.env._SCADA_REPORT_RUN_ID || `${new Date().toISOString().replace(/[-:.]/g, '')}-${randomUUID().slice(0, 8)}`;
 if (!/^\d{8}T\d{9}Z-[a-f0-9]{8}$/.test(runId)) throw new Error('Invalid report run ID');
 process.env._SCADA_REPORT_RUN_ID = runId;

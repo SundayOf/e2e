@@ -1,7 +1,7 @@
 import { expect, test, type WebSocketRoute } from '@playwright/test';
 import { ensureProject, openProject, projectName, signIn } from './helpers/scada';
 
-test('Потеря связи и восстановление после обновления страницы', { tag: ['@fault', '@base'] }, async ({ page }) => {
+test('Потеря связи и восстановление после обновления страницы', { tag: ['@fault', '@base', '@case-0019'] }, async ({ page }) => {
   test.setTimeout(40_000);
   let socket: WebSocketRoute | undefined;
   let disconnect = false;

@@ -4,7 +4,7 @@ import {
   openDeviceTags, openDeviceTree, openProject, projectName, setTagValue, signIn,
 } from './helpers/scada';
 
-test('Защита системного тега от удаления', { tag: ['@tags', '@tag12', '@base'] }, async ({ page, onCleanup }) => {
+test('Защита системного тега от удаления', { tag: ['@tags', '@tag12', '@base', '@case-0079'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
   const device = 'Защита системного тега';
   await signIn(page);

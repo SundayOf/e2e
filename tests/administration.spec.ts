@@ -4,7 +4,7 @@ import { signIn } from './helpers/scada';
 
 test.use({ actionTimeout: 10_000 });
 
-test('Создание проекта, группы и пользователя с доступом', { tag: ['@base', '@access', '@project', '@groups', '@users'] }, async ({ page, onCleanup }, info) => {
+test('Создание проекта, группы и пользователя с доступом', { tag: ['@base', '@access', '@project', '@groups', '@users', '@case-0004'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(90_000);
   const state = newAdministrationState();
   onCleanup(async () => {

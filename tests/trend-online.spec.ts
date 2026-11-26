@@ -14,7 +14,7 @@ type TrendWindow = {
   onlineProbe?: { graph: Graph; canvas: HTMLElement | null };
 };
 
-test('Обновление тренда в режиме онлайн', { tag: ['@trend', '@trn04', '@base'] }, async ({ page, context, onCleanup }) => {
+test('Обновление тренда в режиме онлайн', { tag: ['@trend', '@trn04', '@base', '@case-0090'] }, async ({ page, context, onCleanup }) => {
   test.setTimeout(120_000);
   const name = 'Живые данные тренда';
   const device = `${name}Device`;

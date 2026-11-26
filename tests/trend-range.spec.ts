@@ -18,7 +18,7 @@ type TrendWindow = Window & {
 
 test.use({ timezoneId: 'UTC' });
 
-test('Выбор периода и масштаба тренда', { tag: ['@trend', '@trn06', '@f12', '@base'] }, async ({ page, onCleanup }) => {
+test('Выбор периода и масштаба тренда', { tag: ['@trend', '@trn06', '@f12', '@base', '@case-0091'] }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
   const name = 'Период и шкала тренда';
   const device = `${name}Device`;

@@ -2,7 +2,7 @@ import { expect, test } from './helpers/test';
 import { deleteVirtualDeviceIfPresent, ensureVirtualDevice, ensureVirtualTag, openDeviceTags, openDeviceTree, openProject, projectName, signIn, signInAsAdmin, signOut } from './helpers/scada';
 import { scriptMarkers, watchScriptMarker } from './helpers/security';
 
-test('Отображение спецсимволов в названии и единице тега', { tag: ['@security', '@access', '@tags', '@sec09', '@pen01', '@mixed', '@permissions'] }, async ({ page, onCleanup }) => {
+test('Отображение спецсимволов в названии и единице тега', { tag: ['@security', '@access', '@tags', '@sec09', '@pen01', '@mixed', '@permissions', '@case-0069'] }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
   const device = 'Датчик проверки ввода';
   const name = 'Уровень бака';

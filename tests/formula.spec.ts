@@ -4,7 +4,7 @@ import {
   openDeviceTags, openDeviceTree, openProject, projectName, setTagFormula, setTagValue, signIn,
 } from './helpers/scada';
 
-test('Пересчёт формулы при изменении тега', { tag: ['@tags', '@formula', '@fx02', '@base'] }, async ({ page, onCleanup }) => {
+test('Пересчёт формулы при изменении тега', { tag: ['@tags', '@formula', '@fx02', '@base', '@case-0022'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const device = 'Расчёт формулы';
   const result = page.locator('#table_option tr').filter({ hasText: 'Результат' }).locator('td[id^="v"]');
@@ -57,7 +57,7 @@ test('Пересчёт формулы при изменении тега', { tag
   }
 });
 
-test('Остановка расчёта после удаления формулы', { tag: ['@tags', '@formula', '@fx04', '@base'] }, async ({ page, onCleanup }, info) => {
+test('Остановка расчёта после удаления формулы', { tag: ['@tags', '@formula', '@fx04', '@base', '@case-0023'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(60_000);
   const device = 'Отключение формулы';
   const result = page.locator('#table_option tr').filter({ hasText: 'Результат' }).locator('td[id^="v"]');
@@ -123,7 +123,7 @@ test('Остановка расчёта после удаления формул
   await expect(result).toHaveText('7');
 });
 
-test('Ошибка в формуле и её исправление', { tag: ['@tags', '@formula', '@fx05', '@base'] }, async ({ page, onCleanup }) => {
+test('Ошибка в формуле и её исправление', { tag: ['@tags', '@formula', '@fx05', '@base', '@case-0024'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
   const device = 'Исправление формулы';
   const result = page.locator('#table_option tr').filter({ hasText: 'Результат' }).locator('td[id^="v"]');
@@ -231,7 +231,7 @@ test('Ошибка в формуле и её исправление', { tag: ['@
   });
 });
 
-test('Связь формулы с переименованным и удалённым тегом', { tag: ['@tags', '@formula', '@fx07', '@base'] }, async ({ page, onCleanup }) => {
+test('Связь формулы с переименованным и удалённым тегом', { tag: ['@tags', '@formula', '@fx07', '@base', '@case-0025'] }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
   const device = 'Привязка формулы';
   const result = page.locator('#table_option tr').filter({ hasText: 'Результат' }).locator('td[id^="v"]');

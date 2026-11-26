@@ -4,7 +4,7 @@ import { allowTagGroupWrite, expectTagAcl, getTestGroup, setTestGroup } from './
 import { deleteVirtualDeviceIfPresent, ensureVirtualDevice, ensureVirtualTag, openDeviceTags, openDeviceTree, openProject, projectName, setTagValue, signIn, signInAsAdmin, signOut } from './helpers/scada';
 import { replayUiPost } from './helpers/security';
 
-test('Запрет записи тега из завершённого сеанса', { tag: ['@security', '@access', '@session', '@tags', '@sec06', '@mixed', '@permissions'] }, async ({ page, playwright, onCleanup }) => {
+test('Запрет записи тега из завершённого сеанса', { tag: ['@security', '@access', '@session', '@tags', '@sec06', '@mixed', '@permissions', '@case-0068'] }, async ({ page, playwright, onCleanup }) => {
   test.setTimeout(90_000);
   const device = 'Контроль сессии';
   const tag = 'Уровень бака';

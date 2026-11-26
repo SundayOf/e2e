@@ -4,7 +4,7 @@ import {
   openDeviceTags, openDeviceTree, openProject, projectName, setTagValue, signIn,
 } from './helpers/scada';
 
-test('Ввод числа, текста и пустого значения в числовой тег', { tag: ['@tags', '@tag04', '@base'] }, async ({ page, onCleanup }) => {
+test('Ввод числа, текста и пустого значения в числовой тег', { tag: ['@tags', '@tag04', '@base', '@case-0073'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
   const device = 'Ввод числового тега';
   const tag = 'Проверяемый';
