@@ -44,7 +44,7 @@ export async function fileMenu(page: Page, node?: Locator) {
   return menu;
 }
 
-export async function createFileItem(page: Page, name: string, type: 'folder' | 'file', parent = '') {
+export async function createFileItem(page: Page, name: string, type: 'folder' | 'file', parent = '', onCreated?: (id: string) => void) {
   await openFileManager(page);
   await expect(siblings(page, parent).and(page.getByText(name, { exact: true })), 'Существующий файл или папку не изменяем').toHaveCount(0);
   const initialIds = await page.locator('#main .devices_tree_title[item_id]').evaluateAll(nodes => nodes.map(node => node.getAttribute('item_id')));
@@ -66,6 +66,7 @@ export async function createFileItem(page: Page, name: string, type: 'folder' | 
   expect(initialIds).not.toContain(id);
   if (!owned.has(page)) owned.set(page, new Map());
   owned.get(page)!.set(id, { name, parent, type });
+  onCreated?.(id);
   await expect(fileNode(page, id)).toHaveText(name);
   return id;
 }

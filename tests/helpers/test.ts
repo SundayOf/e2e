@@ -1,10 +1,27 @@
 import { test as base } from '@playwright/test';
+import { cleanupPermissions, newPermissionState, preparePermissions, type PermissionState } from './permissions';
+import { permissionScopes } from './permission-scope';
 
 export { expect } from '@playwright/test';
 
 export const test = base.extend<{
   onCleanup: (action: () => Promise<void>) => void;
+  permissionData: PermissionState | undefined;
 }>({
+  permissionData: [async ({ page, onCleanup }, use, info) => {
+    if (!info.tags.includes('@permissions')) { await use(undefined); return; }
+    const state = newPermissionState();
+    onCleanup(async () => {
+      try { await cleanupPermissions(page, state); }
+      finally { permissionScopes.delete(page.context()); }
+    });
+    try {
+      await preparePermissions(page, state);
+      await use(state);
+    } finally {
+      if (info.status !== info.expectedStatus) await page.screenshot({ path: info.outputPath('Права перед очисткой.png'), timeout: 3000 }).catch(() => {});
+    }
+  }, { auto: true, timeout: 60_000 }],
   onCleanup: [async ({ page }, use) => {
     const actions: (() => Promise<void>)[] = [];
     try {

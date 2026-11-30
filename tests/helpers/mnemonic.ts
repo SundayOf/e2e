@@ -1,8 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 import { requireOwned, saveOwned } from './owned';
 
-export async function ensureMnemonic(page: Page, name: string) {
-  await page.locator('[title="Мнемосхемы"]').click();
+export async function ensureMnemonic(page: Page, name: string, onCreated?: (id: string) => void) {
+  await page.locator('#panel_right [title="Мнемосхемы"]').click();
   await expect(page.locator('#table_option tr[fn="индикаторы"]')).toBeVisible();
   const row = page.locator('#table_option tr').filter({ has: page.getByRole('cell', { name, exact: true }) });
   if (await row.count()) {
@@ -15,6 +15,7 @@ export async function ensureMnemonic(page: Page, name: string) {
   await form.locator('#name').fill(name);
   await form.locator('#type_mnemonic').selectOption({ label: 'Мнемосхема' });
   const id = await saveOwned(page, '/save_mnemonic/', 'mnemonic_id', () => form.locator('#form_ok').click());
+  onCreated?.(id);
   await expect(row).toHaveAttribute('rec_id', id);
   await expect(row).toBeVisible();
   return row;

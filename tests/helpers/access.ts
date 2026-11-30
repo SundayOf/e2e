@@ -1,8 +1,9 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { projectName, testUser } from './scada';
 import { testIdentity } from './bootstrap-data';
+import { requireOwned } from './owned';
 
-export const testUserRow = (page: Page) => page.locator(`#table_option tr[fl="${testUser().toLowerCase()}"]`);
+export const testUserRow = (page: Page) => page.locator(`#table_option tr[fl="${testUser(page).toLowerCase()}"]`);
 
 export async function openTestUsers(page: Page) {
   const loaded = page.waitForResponse(r => new URL(r.url()).pathname === '/edit_users/' && r.ok(), { timeout: 10_000 });
@@ -122,31 +123,60 @@ export async function setTestGroup(page: Page, enabled: boolean) {
   await expect(testUserRow(page).locator('td.group')).toHaveText(expected ? String(expected) : '');
 }
 
-async function openTagAcl(page: Page, tag: Locator, kind: 'user' | 'group') {
+type ObjectAccessType = 'tag' | 'mnemonic' | 'main_trend' | 'report' | 'alarm' | 'menu';
+
+async function openObjectAcl(page: Page, row: Locator, type: ObjectAccessType, kind: 'user' | 'group') {
   const plural = kind === 'user' ? 'users' : 'groups';
-  const loaded = page.waitForResponse(r => new URL(r.url()).pathname === `/edit_tag_on_${plural}/` && r.ok(), { timeout: 10_000 });
-  await tag.locator(`td.${kind}`).click();
+  if (type === 'menu') {
+    await row.click();
+    await row.click({ button: 'right' });
+    await page.locator('#menu_context.show-menu #access_menu > button').hover();
+  }
+  const loaded = page.waitForResponse(r => new URL(r.url()).pathname === `/edit_${type}_on_${plural}/` && r.ok(), { timeout: 10_000 });
+  if (type === 'menu') await page.locator(`#menu_context #item_access_${plural} button`).click();
+  else await row.locator(`td.${kind}`).click();
   await (await loaded).finished();
   const form = page.locator(`#form_edit_accept_on_${plural}`);
+  await expect(form).toBeVisible();
+  if (type === 'menu') {
+    const header = form.locator('.header');
+    const box = await header.boundingBox();
+    if (!box) throw new Error('Не виден заголовок формы доступа');
+    // Штатный mouseup закрывает меню; клик по заголовку не меняет отметки.
+    await header.click({ position: { x: Math.max(5, box.width - 35), y: box.height / 2 } });
+    await expect(page.locator('#menu_context')).not.toHaveClass(/\bshow-menu\b/);
+    await expect(form).toBeVisible();
+  }
   const cell = form.locator(`tr[id="${await testIdentity(page, kind)}"]`).locator('td').first();
   await expect(cell).toBeVisible();
   return { form, cell };
 }
 
 export async function expectTagAcl(page: Page, tag: Locator, kind: 'user' | 'group', allowed: boolean) {
-  const { form, cell } = await openTagAcl(page, tag, kind);
+  const { form, cell } = await openObjectAcl(page, tag, 'tag', kind);
   await expect(cell).toHaveClass(allowed ? /\bcheck\b/ : /\buncheck\b/);
   await form.locator('#form_cancel').click();
 }
 
-export async function allowTagGroupWrite(page: Page, tag: Locator) {
-  const { form, cell } = await openTagAcl(page, tag, 'group');
-  if (!(await cell.evaluate(el => el.classList.contains('check')))) await cell.click();
-  const saved = page.waitForResponse(r => new URL(r.url()).pathname === '/save_tag_on_groups/' && r.ok(), { timeout: 10_000 });
+export async function setObjectAccess(page: Page, row: Locator, type: ObjectAccessType, kind: 'user' | 'group', allowed: boolean) {
+  await requireOwned(page, row, type === 'menu' ? 'item_id' : 'rec_id');
+  const { form, cell } = await openObjectAcl(page, row, type, kind);
+  if (await cell.evaluate(el => el.classList.contains('check')) === allowed) {
+    await form.locator('#form_cancel').click();
+    return;
+  }
+  await cell.click();
+  const saved = page.waitForResponse(r => new URL(r.url()).pathname === `/save_${type}_on_${kind}s/` && r.ok(), { timeout: 10_000 });
   await form.locator('#form_ok').click();
   expect((await (await saved).json()).error).toBeFalsy();
-  await expectTagAcl(page, tag, 'group', true);
+  await expect(form).toBeHidden();
+  const fresh = await openObjectAcl(page, row, type, kind);
+  await expect(fresh.cell).toHaveClass(allowed ? /\bcheck\b/ : /\buncheck\b/);
+  await fresh.form.locator('#form_cancel').click();
 }
+
+export const setTagWriteAccess = (page: Page, tag: Locator, kind: 'user' | 'group', allowed: boolean) => setObjectAccess(page, tag, 'tag', kind, allowed);
+export const allowTagGroupWrite = (page: Page, tag: Locator) => setTagWriteAccess(page, tag, 'group', true);
 
 async function openAlarmPanelOption(page: Page) {
   const loaded = page.waitForResponse(r => new URL(r.url()).pathname === '/edit_users/' && r.ok(), { timeout: 10_000 });

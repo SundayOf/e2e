@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { expect, type Page } from '@playwright/test';
+import { permissionScopes } from './permission-scope';
 
 const env = existsSync('.env') ? parseEnv(readFileSync('.env', 'utf8')) : {};
 
@@ -19,6 +20,8 @@ export const administrationData = {
 };
 
 export async function testIdentity(page: Page, kind: 'user' | 'group'): Promise<string> {
+  const scoped = permissionScopes.get(page.context());
+  if (scoped) return scoped.ids[kind];
   const path = kind === 'user' ? '/edit_users/' : '/edit_groups_users/';
   const response = await page.request.get(path, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
   expect(response.ok(), 'Список подготовленных пользователей или групп доступен').toBe(true);

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { bootstrapData } from './bootstrap-data';
+import { permissionScopes } from './permission-scope';
 import { requireOwned, saveOwned } from './owned';
 
 export const projectName = bootstrapData.project;
@@ -45,7 +46,9 @@ export async function chooseTag(page: Page, picker: Locator, deviceName: string,
   return id.slice('tree_t_'.length);
 }
 
-export function testUser() {
+export function testUser(page?: Page) {
+  const scoped = page && permissionScopes.get(page.context());
+  if (scoped) return scoped.login;
   if (bootstrapData.login.toLowerCase() === bootstrapData.admin.login.toLowerCase()) throw new Error('Администратор и тестовый пользователь должны различаться');
   return bootstrapData.login;
 }
@@ -60,7 +63,7 @@ export function currentUser() {
 
 export async function signIn(page: Page, credentials?: { login: string; password: string }) {
   if (!credentials && isAdminRun()) return signInAsAdmin(page);
-  credentials ??= { login: bootstrapData.login, password: bootstrapData.password };
+  credentials ??= permissionScopes.get(page.context()) ?? { login: bootstrapData.login, password: bootstrapData.password };
   if (!credentials.login || !credentials.password) throw new Error('Задайте USER и PASSWORD подготовленного пользователя в .env');
   if (credentials.login.toLowerCase() === bootstrapData.admin.login.toLowerCase()) throw new Error('Администратор и тестовый пользователь должны различаться');
   await signInWithCredentials(page, credentials.login, credentials.password);
@@ -131,7 +134,7 @@ export async function openDeviceTree(page: Page) {
   await expect(page.locator('#header_main > div:first-child')).toContainText('Дерево проекта');
 }
 
-export async function ensureVirtualDevice(page: Page, name: string) {
+export async function ensureVirtualDevice(page: Page, name: string, onCreated?: (id: string) => void) {
   const device = page.locator('.devices_tree_title').and(page.getByText(name, { exact: true }));
   if (!(await device.count())) {
     await page.locator('#panel_main2 #main').click({ button: 'right', position: { x: 100, y: 100 } });
@@ -141,6 +144,7 @@ export async function ensureVirtualDevice(page: Page, name: string) {
     await page.locator('#form_edit_device_hub #title').fill(name);
     await page.locator('#form_edit_device_hub #mode_select_device').selectOption({ label: 'Virtual' });
     const id = await saveOwned(page, '/save_device/', 'node_id', () => page.locator('#form_edit_device_hub #form_ok').click());
+    onCreated?.(id);
     await expect(device).toHaveAttribute('node_id', id);
   } else {
     await requireOwned(page, device, 'node_id');

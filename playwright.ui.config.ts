@@ -5,6 +5,6 @@ export default defineConfig({
   ...config,
   projects: [
     ...config.projects!,
-    { name: 'permissions', testMatch: '**/*.spec.ts', grep: /@permissions\b/, metadata: { role: 'user' } },
+    { name: 'permissions', workers: 1, testMatch: '**/*.spec.ts', grep: /@permissions\b/, metadata: { role: 'user' } },
   ],
 });

@@ -5,13 +5,13 @@ import { waitForIdle } from './scada';
 export async function openMenuEditor(page: Page) {
   await waitForIdle(page);
   const loaded = page.waitForResponse(response => response.url().includes('/edit_menu/') && response.ok());
-  await page.locator('[title="Меню"]').click();
+  await page.locator('#panel_right [title="Меню"]').click();
   await (await loaded).finished();
   await waitForIdle(page);
   await expect(page.locator('#header_main > div:first-child')).toHaveText('Меню');
 }
 
-async function openMenuAddForm(page: Page) {
+export async function openMenuAddForm(page: Page) {
   await openMenuEditor(page);
   const main = page.locator('#panel_main2 #main');
   const box = await main.boundingBox();
@@ -37,7 +37,7 @@ export async function createMenuFolder(page: Page, name: string) {
   return row;
 }
 
-export async function ensureMenuLink(page: Page, name: string, objectName = name) {
+export async function ensureMenuLink(page: Page, name: string, objectName = name, onCreated?: (id: string) => void) {
   const item = page.locator('#menu_main').getByText(name, { exact: true });
   if (await item.count()) {
     await openMenuEditor(page);
@@ -57,7 +57,8 @@ export async function ensureMenuLink(page: Page, name: string, objectName = name
   await object.click();
   await objects.locator('#form_ok').click();
   await expect(form.locator('#object_path')).toHaveValue(objectName);
-  await saveOwned(page, '/save_menu_item/', 'item_id', () => form.locator('#form_ok').click());
+  const id = await saveOwned(page, '/save_menu_item/', 'item_id', () => form.locator('#form_ok').click());
+  onCreated?.(id);
   await expect(item).toBeVisible();
   return item;
 }

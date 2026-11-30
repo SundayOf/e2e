@@ -7,6 +7,7 @@ import {
 } from './helpers/scada';
 import { openViewList } from './helpers/view';
 import { allowTagGroupWrite, expectTagAcl, getTestGroup, openTestUsers as openUsers, setTestGroup as setGroup, testUserRow as userRow } from './helpers/access';
+import { setPermissionRights } from './helpers/permissions';
 
 async function closeRightsForms(page: Page) {
   if (await page.locator('#div_msg .msg_close').isVisible()) await page.locator('#div_msg .msg_close').click();
@@ -79,28 +80,19 @@ test('Сохранение членства в группе', { tag: ['@access',
   expect(await getTestGroup(page)).toBe(!initiallyEnabled);
 });
 
-test('Сохранение выбранных прав', { tag: ['@access', '@rights', '@mixed', '@permissions', '@case-0059'] }, async ({ page, onCleanup }, info) => {
-  const initiallyEnabled = await getTestGroup(page);
-  onCleanup(async () => {
-    if (info.status !== info.expectedStatus) await page.screenshot({ path: info.outputPath('Rights before cleanup.png'), timeout: 3000 }).catch(() => {});
-    await closeRightsForms(page);
-    await openUsers(page);
-    await setGroup(page, initiallyEnabled);
-    await openUsers(page);
-    expect(await getTestGroup(page)).toBe(initiallyEnabled);
-  });
-  await setGroup(page, !initiallyEnabled);
-  await setGroup(page, initiallyEnabled);
-  const immediate = await userRow(page).locator('td').evaluateAll(cells => cells.slice(8, 20).map(cell => cell.className));
-  await openUsers(page);
-  const reloaded = await userRow(page).locator('td').evaluateAll(cells => cells.slice(8, 20).map(cell => cell.className));
-  expect(reloaded).toEqual(immediate);
+test('Сохранение личных прав', { tag: ['@access', '@rights', '@mixed', '@permissions', '@case-0059'] }, async ({ page, permissionData }, info) => {
+  if (!permissionData) throw new Error('Не создан временный пользователь');
+  const flags = await setPermissionRights(page, permissionData, 'user', ['enable_edit_config', 'enable_edit_trends', 'enable_edit_maps']);
+  await info.attach('Проверенные флаги', { body: JSON.stringify(Object.keys(flags)), contentType: 'application/json' });
+  await setPermissionRights(page, permissionData, 'user', ['enable_edit_config', 'enable_edit_devices', 'enable_edit_reports']);
+  await setPermissionRights(page, permissionData, 'user', Object.keys(flags));
+  await setPermissionRights(page, permissionData, 'user', []);
 });
 
 test('Запись тега по праву группы', { tag: ['@access', '@rights', '@g03', '@mixed', '@permissions', '@case-0060'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(60_000);
-  const deviceName = 'GroupAccessDevice';
-  const tagName = 'GroupValue';
+  const deviceName = 'Проверка групповой записи';
+  const tagName = 'Уровень воды';
   const initialGroup = await getTestGroup(page);
   let deviceId = '';
   let role: 'test' | 'autotest' | 'none' = 'test';
@@ -149,8 +141,8 @@ test('Запись тега по праву группы', { tag: ['@access', '@
 
 test('Запрет записи тега без права', { tag: ['@access', '@rights', '@s02', '@mixed', '@permissions', '@case-0061'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(60_000);
-  const deviceName = 'RestrictedAccessDevice';
-  const tagName = 'RestrictedValue';
+  const deviceName = 'Проверка запрета записи';
+  const tagName = 'Давление';
   const initialGroup = await getTestGroup(page);
   let deviceId = '';
   let role: 'test' | 'autotest' | 'none' = 'test';
