@@ -3,6 +3,7 @@ import { statusIcon } from './execution-ui.mjs';
 import { setupDiagnosticsUI } from './diagnostics-ui.mjs';
 import { setupStorageUI } from './storage-ui.mjs';
 import { connectionStatus } from './connection-notice.mjs';
+import { runTitle, sectionTags } from './run-summary.mjs';
 
 const $ = selector => document.querySelector(selector);
 const labels = { passed: 'Пройден', failed: 'Ошибка', timedout: 'Таймаут', interrupted: 'Прерван', running: 'Выполняется', skipped: 'Пропущен', notRun: 'Не запускался' };
@@ -44,13 +45,6 @@ function size(bytes) {
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} ГиБ`;
   if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} МиБ`;
   return `${(bytes / 1024).toFixed(1)} КиБ`;
-}
-
-function runTitle(run) {
-  if (run.kind === 'base') return 'Полная база';
-  if (run.name) return run.name;
-  if (run.selection?.length === 1) return run.selection[0];
-  return 'Выборочные проверки';
 }
 
 function notice(text, error = false) {
@@ -113,7 +107,7 @@ function render() {
   }));
   const query = $('#search').value.trim().toLowerCase();
   const matches = filters.find(([key]) => key === filter)[2];
-  const visible = state.runs.filter(run => matches(run) && `${runTitle(run)} ${run.id} ${(run.selection || []).join(' ')} ${run.revision || ''}`.toLowerCase().includes(query));
+  const visible = state.runs.filter(run => matches(run) && `${runTitle(run)} ${run.id} ${(run.sections || []).join(' ')} ${(run.selection || []).join(' ')} ${run.revision || ''}`.toLowerCase().includes(query));
   const expanded = new Set([...document.querySelectorAll('.run details[open]')].map(node => node.closest('.run').dataset.id));
   $('#runs').replaceChildren(...visible.map(runCard));
   for (const card of document.querySelectorAll('.run')) if (expanded.has(card.dataset.id)) card.querySelector('details').open = true;
@@ -148,7 +142,9 @@ function runCard(run) {
     unavailable.title = run.status === 'interrupted' ? 'Запуск прерван до формирования HTML-отчёта.' : 'Готовый HTML-отчёт отсутствует.';
     meta.append(unavailable);
   }
-  main.append(name, meta);
+  const heading = element('div', undefined, 'run-heading');
+  heading.append(name, sectionTags(element, run.sections));
+  main.append(heading, meta);
   const actions = element('div', undefined, 'run-actions');
   const pin = button(run.pinned ? 'Открепить' : 'Закрепить', async () => {
     await request('pin', { id: run.id, pinned: !run.pinned });

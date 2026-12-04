@@ -41,6 +41,7 @@ test.beforeAll(async () => {
       status: index === 0 ? 'failed' : 'passed', kind: 'selection', total: 1,
       revision: index === 0 ? 'a1b2c3d' : 'e4f5a6b',
       name: index === 0 ? 'Настройки' : 'Руководство',
+      sections: [index === 0 ? 'Настройки' : 'Справка'],
       selection: [index === 0 ? 'Сохранение шрифта' : 'Открытие руководства'],
     }));
     writeFileSync(join(dir, 'html', 'index.html'), '<h1>Проверка сохранённого отчёта</h1>');
@@ -63,6 +64,63 @@ test.afterAll(async () => {
     if (!path || path.startsWith('..') || isAbsolute(path)) throw new Error('Unexpected report fixture path');
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('Run titles and section tags agree in history and execution without duplicate counts', async ({ page }, testInfo) => {
+  const single = { id: latestId, started: Date.now(), status: 'passed', kind: 'base', name: 'Полная база', total: 1,
+    selection: ['Сохранение шрифта'], sections: ['Настройки'], bytes: 1024, downloads: [],
+    tests: [{ id: 'one', title: 'Сохранение шрифта', status: 'passed', attachments: [] }] };
+  const multiple = { ...single, id: oldId, total: 2, selection: ['Сохранение шрифта', 'Запись значения'], sections: ['Настройки', 'Теги'],
+    tests: [...single.tests, { id: 'two', title: 'Запись значения', status: 'passed', attachments: [] }] };
+  let runs = [single, multiple];
+  await page.routeWebSocket('**/api/updates*', () => {});
+  await page.route('**/api/bootstrap', async route => {
+    const data = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...data, state: { ...data.state, runs }, runner: { status: 'idle' } } });
+  });
+  await page.goto(`${url}/#reports`);
+  const one = page.locator(`.run[data-id="${latestId}"]`);
+  const many = page.locator(`.run[data-id="${oldId}"]`);
+  await expect(one.locator('.run-title')).toHaveText('Сохранение шрифта');
+  await expect(many.locator('.run-title')).toHaveText('Выборочные проверки');
+  await expect(one.locator('.run-section')).toHaveText(['Настройки']);
+  await expect(many.locator('.run-section')).toHaveText(['Настройки', 'Теги']);
+  const titleBox = (await one.locator('.run-title').boundingBox())!;
+  const tagBox = (await one.locator('.run-section').boundingBox())!;
+  expect(tagBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+  expect(Math.abs(tagBox.y - titleBox.y)).toBeLessThan(3);
+  const colors = await many.locator('.run-section').evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor));
+  expect(new Set(colors).size).toBe(2);
+  await page.evaluate(() => document.documentElement.classList.add('dark-mode'));
+  const darkColors = await many.locator('.run-section').evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor));
+  expect(darkColors).not.toEqual(colors);
+  await page.screenshot({ path: testInfo.outputPath('run-sections-dark.png'), fullPage: true });
+  await page.evaluate(() => document.documentElement.classList.remove('dark-mode'));
+  await expect(one.locator('.run-meta').getByText('Тестов: 1', { exact: true })).toHaveCount(1);
+  await expect(many.locator('.run-meta').getByText('Тестов: 2', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('Полная база', { exact: true })).toHaveCount(0);
+  await page.getByRole('searchbox').fill('Теги');
+  await expect(page.locator('.run')).toHaveCount(1);
+  await expect(many).toBeVisible();
+  await page.getByRole('searchbox').clear();
+  await page.screenshot({ path: testInfo.outputPath('run-sections.png'), fullPage: true });
+  await page.getByRole('link', { name: 'Выполнение тестов', exact: true }).click();
+  await expect(page.locator('#execution-title')).toHaveText('Сохранение шрифта');
+  await expect(page.locator('#execution-sections .run-section')).toHaveText(['Настройки']);
+  await expect(page.locator('#execution-sections .run-section')).toHaveCSS('background-color', colors[0]);
+  await expect(page.locator('#execution-completed')).toHaveText('1 из 1');
+  await page.reload();
+  await expect(page.locator('#execution-title')).toHaveText('Сохранение шрифта');
+  runs = [multiple, single];
+  await page.reload();
+  await expect(page.locator('#execution-title')).toHaveText('Выборочные проверки');
+  await expect(page.locator('#execution-sections .run-section')).toHaveText(['Настройки', 'Теги']);
+  await expect(page.locator('#execution-completed')).toHaveText('2 из 2');
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('link', { name: 'Отчёты', exact: true }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('run-sections-mobile.png'), fullPage: true });
 });
 
 test('Navigation keeps local state and opens documentation with native modified clicks', async ({ page }) => {
@@ -825,7 +883,7 @@ test('Report retention settings, pinning and deletion', async ({ page }) => {
   await expect(page.getByText('Прочие файлы', { exact: true })).toHaveCount(0);
   await expect(page.locator('#reports-view [role=progressbar]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Хранилище', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Настройки', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Сохранение шрифта', exact: true })).toBeVisible();
   const clickable = page.locator(`[data-id="${oldId}"]`);
   const opened = page.context().waitForEvent('page');
   await clickable.click({ button: 'middle', position: { x: 10, y: 10 } });
@@ -918,7 +976,7 @@ test('Report retention settings, pinning and deletion', async ({ page }) => {
   await old.getByRole('button', { name: 'Открепить', exact: true }).click();
   await page.getByRole('button', { name: 'Очистить', exact: true }).click();
   const confirmation = page.getByRole('dialog', { name: 'Удалить прогон?' });
-  await expect(confirmation).toContainText('Настройки');
+  await expect(confirmation).toContainText('Сохранение шрифта');
   await confirmation.getByRole('button', { name: 'Отмена', exact: true }).click();
   await expect(page.locator('.run')).toHaveCount(2);
   await page.getByRole('button', { name: 'Очистить', exact: true }).click();

@@ -1,8 +1,10 @@
 import { expect, test } from './helpers/test';
 import {
-  deleteVirtualDeviceIfPresent, ensureProject, ensureVirtualDevice, ensureVirtualTag, expectTagValueUnchanged,
+  closeMessage, deleteVirtualDeviceIfPresent, ensureProject, ensureVirtualDevice, ensureVirtualTag, expectTagValueUnchanged,
   openDeviceTags, openDeviceTree, openProject, projectName, setTagValue, signIn,
 } from './helpers/scada';
+
+test.use({ recoveryKinds: ['device', 'tag'] });
 
 test('Ввод числа, текста и пустого значения в числовой тег', { tag: ['@tags', '@tag04', '@base', '@case-0073'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
@@ -15,7 +17,7 @@ test('Ввод числа, текста и пустого значения в ч
   await ensureProject(page, projectName);
   await openProject(page, projectName);
   onCleanup(async () => {
-    if (await page.locator('#div_msg .msg_close').isVisible()) await page.locator('#div_msg .msg_close').click();
+    await closeMessage(page);
     if (await editor.isVisible()) await editor.locator('.btn_cancel').click();
     if (await page.locator('#form_edit_tag').isVisible()) await page.locator('#form_edit_tag #form_cancel').click();
     await deleteVirtualDeviceIfPresent(page, device);

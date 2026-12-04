@@ -1,10 +1,10 @@
 import { rememberCreated } from './helpers/owned';
 import { expect, test } from './helpers/test';
-import { ensureProject, openProject, projectName, signIn } from './helpers/scada';
+import { closeMessage, ensureProject, openProject, projectName, signIn } from './helpers/scada';
 import { openMnemonicEditor, saveMnemonicEditor } from './helpers/mnemonic';
 import { addLinkerObject, deleteViewRow, openViewList, viewRow } from './helpers/view';
 
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 10_000, recoveryKinds: ['linker', 'mnemonic'] });
 
 test('Компоновщик после удаления исходной схемы', { tag: ['@layout', '@lay07', '@base', '@case-0026'] }, async ({ page, context, onCleanup }, testInfo) => {
   test.setTimeout(60_000);
@@ -99,6 +99,7 @@ test('Компоновщик после удаления исходной схе
       await active.screenshot({ path: testInfo.outputPath('Состояние перед очисткой.png'), timeout: 3000 }).catch(() => {});
     }
     for (const ownPage of context.pages()) if (ownPage !== page) await ownPage.close();
+    await closeMessage(page);
     if (await page.locator('#my_confirm').isVisible()) await page.locator('#btn_cancel_confirm').click();
     for (const id of ['form_edit_mnemonic', 'form_edit_linker']) {
       const form = page.locator(`#${id}`);

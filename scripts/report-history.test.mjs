@@ -9,7 +9,8 @@ import fsSync from 'node:fs';
 import * as storageHistory from './report-history.mjs';
 import { test } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
-import HistoryReporter, { pruneHistory, archiveResults, recoverRuns, acquireLock, isFullBase, setPinned, runName, historyState, historyStateAsync } from './report-history.mjs';
+import HistoryReporter, { pruneHistory, archiveResults, recoverRuns, acquireLock, isFullBase, setPinned, runName, runSections, historyState, historyStateAsync } from './report-history.mjs';
+import { runTitle } from './report-ui/run-summary.mjs';
 
 const { yazl } = createRequire(import.meta.url)('playwright-core/lib/utilsBundle');
 async function completeHtml(dir) {
@@ -38,13 +39,34 @@ test('Fully skipped runs are not marked as passed', () => {
   assert.equal(reporter.status, 'failed');
 });
 
-test('Run names reflect the section or suite', () => {
+test('Run names reflect the selected count even for a base classified as one test', () => {
   const table = title => ({ title, tags: ['@tags', '@tagtable', '@base'] });
-  assert.equal(runName([table('Первый'), table('Второй')], 'selection'), 'Таблицы тегов');
+  assert.equal(runName([table('Первый'), table('Второй')], 'selection'), 'Выборочные проверки');
   assert.equal(runName([table('Один кейс')], 'selection'), 'Один кейс');
-  assert.equal(runName([table('Первый')], 'base'), 'Полная база');
+  assert.equal(runName([table('Первый')], 'base'), 'Первый');
   assert.equal(runName([], 'selection'), 'Выборочные проверки');
   assert.equal(runName([table('Первый'), { title: 'Другой раздел', tags: ['@files'] }], 'selection'), 'Выборочные проверки');
+  assert.equal(runTitle({ kind: 'base', name: 'Полная база', total: 1, selection: ['Первый'] }), 'Первый');
+  assert.equal(runTitle({ kind: 'base', name: 'Полная база', total: 2, selection: ['Первый', 'Второй'] }), 'Выборочные проверки');
+  assert.equal(runTitle({ total: 1, tests: [{ title: 'Прерванный тест' }] }), 'Прерванный тест');
+});
+
+test('Run sections reuse catalog case metadata and survive progress updates', t => {
+  const tests = [
+    { id: 'one', title: 'Первый', tags: ['@case-0076', '@tags', '@base'] },
+    { id: 'two', title: 'Второй', tags: ['case-0076', '@case-0126'] },
+    { id: 'unknown', title: 'Диагностика', tags: ['@permissions', '@unknown'] },
+  ].map(test => ({ ...test, parent: { project: () => ({ name: 'user' }) } }));
+  assert.deepEqual(runSections(tests), ['Теги', 'Файлы']);
+  const root = fixture(t);
+  const dir = run(root, 1);
+  const reporter = new HistoryReporter({ runDir: dir });
+  reporter.onBegin({ allTests: () => tests });
+  reporter.onTestBegin(tests[0], { retry: 0 });
+  const saved = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
+  assert.equal(saved.name, 'Выборочные проверки');
+  assert.equal(saved.total, 3);
+  assert.deepEqual(saved.sections, ['Теги', 'Файлы']);
 });
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'scada-report-'));

@@ -4,7 +4,7 @@ import { createFileItem, fileMenu, fileNode, openFileEditor, openFileManager, sa
 import { openProject, projectName, signIn, signInAsAdmin, signOut } from './helpers/scada';
 import { replayUiPost } from './helpers/security';
 
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 10_000, recoveryKinds: ['file_item'] });
 
 test('Доступ к файлу через пользователя и группу', {
   tag: ['@access', '@files', '@rights', '@mixed', '@permissions', '@case-0126'],

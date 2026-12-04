@@ -5,6 +5,8 @@ import { testIdentity } from './helpers/bootstrap-data';
 import { ensureProject, openProject, projectName, signInAsAdmin, signIn, signOut } from './helpers/scada';
 import { cleanupFileFolder, createFileItem, expandFileFolder, fileNode, openFileEditor, openFileManager, renameFileItem, saveFileText, selectFile } from './helpers/files';
 
+test.use({ recoveryKinds: ['file_item'] });
+
 test.beforeEach(async ({ page, onCleanup }, info) => {
   await (info.tags.includes('@mixed') ? signInAsAdmin : signIn)(page);
   await ensureProject(page, projectName);

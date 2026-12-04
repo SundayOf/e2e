@@ -5,7 +5,7 @@ import {
   ensureProject, ensureVirtualTag, openDeviceTree, openProject, projectName, setTagValue, signIn,
 } from './helpers/scada';
 
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 10_000, recoveryKinds: ['device_group', 'device', 'tag'] });
 
 test('Создание устройства с тегами внутри группы', { tag: ['@tree', '@tree02', '@base', '@case-0085'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);

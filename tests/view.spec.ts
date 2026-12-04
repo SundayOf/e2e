@@ -5,6 +5,8 @@ import { addLinkerObject, cleanupViewRows, deleteViewRow, openViewList, viewRow 
 import { deleteMnemonic, ensureMnemonic } from './helpers/mnemonic';
 import { prepareOperatorTrend, removeOperatorTrend } from './helpers/trend';
 
+test.use({ recoveryKinds: ['map', 'camera', 'mnemonic', 'device', 'tag', 'main_trend', 'section_trend', 'trend', 'menu_item', 'linker'] });
+
 test.beforeEach(async ({ page }) => {
   await signIn(page);
   await ensureProject(page, projectName);

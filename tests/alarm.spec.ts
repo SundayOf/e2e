@@ -7,6 +7,8 @@ import {
 import { acknowledgeAlarm, alarmEventIds, alarmName, alarmTag, cleanupAlarmTag, prepareAlarmTag, prepareThresholdAlarm } from './helpers/alarm';
 import { getAlarmPanelVisibility, setAlarmPanelVisibility } from './helpers/access';
 
+test.use({ recoveryKinds: ['device', 'tag', 'alarm'] });
+
 test('Снятие аварии с учётом гистерезиса', { tag: ['@alarm', '@f05', '@base', '@case-0005'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
   await signIn(page);

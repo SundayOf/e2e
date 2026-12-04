@@ -1,0 +1,208 @@
+import { test, expect } from '@playwright/test';
+import { createServer } from 'node:http';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { RecoveryJournal } from '../tests/helpers/recovery-journal';
+import { captureResources, resourceRows } from '../tests/helpers/resource-capture';
+
+test('Map recovery preserves the places count before deleting its parent', async ({ browser }) => {
+  const id = '1'.repeat(32);
+  const server = createServer((request, response) => response.end(`<table id="table_option"><tr rec_id="${id}">
+    <td class="tag2" onclick="os.maps.points.list()">1</td></tr></table>`));
+  await new Promise<void>(accept => server.listen(0, '127.0.0.1', accept));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Missing server port');
+  const context = await browser.newContext();
+  try {
+    await context.newPage();
+    const rows = await resourceRows(context, `http://127.0.0.1:${address.port}`, { kind: 'map' });
+    expect(rows).toEqual([{ id, children: [], system: false, places: 1 }]);
+  } finally {
+    await context.close();
+    await new Promise<void>((accept, reject) => server.close(error => error ? reject(error) : accept()));
+  }
+});
+
+test('Creation response reaches the browser only after durable ownership is saved', async ({ browser }) => {
+  const id = '1'.repeat(32);
+  let exists = false;
+  const directory = mkdtempSync(join(tmpdir(), 'capture-resources-'));
+  const server = createServer((request, response) => {
+    if (request.url === '/save_map//') {
+      exists = true;
+      response.setHeader('Content-Type', 'application/json');
+      response.end(JSON.stringify({ map_id: id }));
+    } else if (request.url === '/delete_map/') {
+      exists = false;
+      response.setHeader('Content-Type', 'application/json');
+      response.end(JSON.stringify({ ids: [id] }));
+    } else if (request.url === '/edit_maps/') {
+      response.end(`<table id="table_option">${exists ? `<tr rec_id="${id}"><td>Map</td></tr>` : ''}</table>`);
+    } else response.end('<!doctype html><title>Resource capture check</title>');
+  });
+  await new Promise<void>(accept => server.listen(0, '127.0.0.1', accept));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Missing server port');
+  const origin = `http://127.0.0.1:${address.port}`;
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const journal = new RecoveryJournal(directory, { baseURL: origin, project: 'test', admin: 'operator' });
+  const stop = await captureResources(context, origin, journal, ['map']);
+  try {
+    await page.goto(origin);
+    await page.evaluate(async () => {
+      const response = await fetch('/save_map//', { method: 'POST', body: JSON.stringify({ name: 'Map' }) });
+      if (!response.ok) throw new Error('Creation failed');
+      await response.json();
+    });
+    expect(journal.read().resources.map(item => item.id)).toEqual([id]);
+    expect(journal.read().pending).toEqual([]);
+    await page.evaluate(async () => { await fetch('/delete_map/', { method: 'POST', body: '{}' }); });
+    expect(journal.read().resources).toEqual([]);
+    await stop();
+  } finally {
+    await context.close();
+    await new Promise<void>((accept, reject) => server.close(error => error ? reject(error) : accept()));
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('File recovery inventories foreign descendants in sibling children containers', async ({ browser }) => {
+  const root = '1'.repeat(32), foreign = '2'.repeat(32);
+  const server = createServer((request, response) => response.end(`<div id="main"><div id="tree_${root}"><span class="devices_tree_title" item_id="${root}">Folder</span></div>
+    <div id="children_${root}"><div id="tree_${foreign}"><span class="devices_tree_title" item_id="${foreign}">Existing file</span></div></div></div>`));
+  await new Promise<void>(accept => server.listen(0, '127.0.0.1', accept));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Missing server port');
+  const context = await browser.newContext();
+  try {
+    await context.newPage();
+    const rows = await resourceRows(context, `http://127.0.0.1:${address.port}`, { kind: 'file_item' });
+    expect(rows.find(row => row.id === root)?.children).toEqual([foreign]);
+  } finally {
+    await context.close();
+    await new Promise<void>((accept, reject) => server.close(error => error ? reject(error) : accept()));
+  }
+});
+
+for (const missingStatus of [403, 404]) test(`Missing child list ${missingStatus} requires a fresh read proving its parent was deleted`, async ({ browser }) => {
+  const device = '1'.repeat(32);
+  let present = false;
+  const server = createServer((request, response) => {
+    if (request.url === '/edit_devices/') response.end(`<div id="main">${present ? `<span class="devices_tree_title" node_id="${device}"></span>` : ''}</div>`);
+    else { response.statusCode = missingStatus; response.end('Missing'); }
+  });
+  await new Promise<void>(accept => server.listen(0, '127.0.0.1', accept));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Missing server port');
+  const context = await browser.newContext();
+  try {
+    await context.newPage();
+    const read = () => resourceRows(context, `http://127.0.0.1:${address.port}`, { kind: 'tag', parent: device });
+    expect(await read()).toEqual([]);
+    present = true;
+    await expect(read()).rejects.toThrow(String(missingStatus));
+  } finally {
+    await context.close();
+    await new Promise<void>((accept, reject) => server.close(error => error ? reject(error) : accept()));
+  }
+});
+
+test('Device status row is distinguished by server structure, never by its display name', async ({ browser }) => {
+  const server = createServer((request, response) => response.end(`<table id="table_option">
+    <tr rec_id="${'1'.repeat(32)}"><td class="status_device">StatusDevice</td></tr>
+    <tr rec_id="${'2'.repeat(32)}"><td>StatusDevice</td></tr></table>`));
+  await new Promise<void>(accept => server.listen(0, '127.0.0.1', accept));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Missing server port');
+  const context = await browser.newContext();
+  try {
+    await context.newPage();
+    const rows = await resourceRows(context, `http://127.0.0.1:${address.port}`, { kind: 'tag', parent: '3'.repeat(32) });
+    expect(rows.map(row => 'system' in row && row.system)).toEqual([true, false]);
+  } finally {
+    await context.close();
+    await new Promise<void>((accept, reject) => server.close(error => error ? reject(error) : accept()));
+  }
+});
+
+test('Sections and their rows have separate ID namespaces and sibling scopes', async ({ browser }) => {
+  const server = createServer((request, response) => response.end(`<div id="header_main"></div>
+    <table id="table_section_id_12"><tr rec_id="12"><td>First series</td></tr></table>
+    <table id="table_section_id_13"><tr rec_id="14"><td>Other series</td></tr></table>`));
+  await new Promise<void>(accept => server.listen(0, '127.0.0.1', accept));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Missing server port');
+  const context = await browser.newContext();
+  try {
+    await context.newPage();
+    const origin = `http://127.0.0.1:${address.port}`;
+    const sections = await resourceRows(context, origin, { kind: 'section_trend', parent: '1'.repeat(32) });
+    const rows = await resourceRows(context, origin, { kind: 'trend', parent: '12', objectId: '1'.repeat(32) });
+    expect(sections.map(row => row.id)).toEqual(['12', '13']);
+    expect(rows.map(row => row.id)).toEqual(['12']);
+  } finally {
+    await context.close();
+    await new Promise<void>((accept, reject) => server.close(error => error ? reject(error) : accept()));
+  }
+});
+
+test('A wrong response container cannot prove an empty tag list', async ({ browser }) => {
+  const server = createServer((request, response) => response.end('<div id="main">Unavailable</div>'));
+  await new Promise<void>(accept => server.listen(0, '127.0.0.1', accept));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Missing server port');
+  const context = await browser.newContext();
+  try {
+    await context.newPage();
+    await expect(resourceRows(context, `http://127.0.0.1:${address.port}`, { kind: 'tag', parent: '1'.repeat(32) })).rejects.toThrow('format');
+  } finally {
+    await context.close();
+    await new Promise<void>((accept, reject) => server.close(error => error ? reject(error) : accept()));
+  }
+});
+
+test('Capture shutdown waits for a creation already in flight before releasing ownership', async ({ browser }) => {
+  const directory = mkdtempSync(join(tmpdir(), 'capture-drain-'));
+  let arrived!: () => void, unblock!: () => void;
+  const reading = new Promise<void>(accept => { arrived = accept; });
+  const gate = new Promise<void>(accept => { unblock = accept; });
+  const server = createServer(async (request, response) => {
+    if (request.url === '/edit_maps/') {
+      arrived();
+      await gate;
+      response.end('<table id="table_option"></table>');
+    } else if (request.url === '/save_map//') {
+      response.setHeader('Content-Type', 'application/json');
+      response.end(JSON.stringify({ map_id: '1'.repeat(32) }));
+    } else response.end('<!doctype html><title>Capture shutdown check</title>');
+  });
+  await new Promise<void>(accept => server.listen(0, '127.0.0.1', accept));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Missing server port');
+  const origin = `http://127.0.0.1:${address.port}`;
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const journal = new RecoveryJournal(directory, { baseURL: origin, project: 'test', admin: 'operator' });
+  const stop = await captureResources(context, origin, journal, ['map']);
+  try {
+    await page.goto(origin);
+    const request = page.evaluate(async () => { await fetch('/save_map//', { method: 'POST', body: '{}' }); });
+    request.catch(() => {});
+    await reading;
+    let closed = false;
+    const stopping = stop().then(() => { closed = true; });
+    // Окно наблюдения проверяет ожидание незавершённого запроса, не скорость сервера.
+    await new Promise(accept => setTimeout(accept, 250));
+    expect(closed).toBe(false);
+    unblock();
+    await Promise.all([request, stopping]);
+    expect(journal.read().resources.map(item => item.id)).toEqual(['1'.repeat(32)]);
+  } finally {
+    unblock();
+    await context.close();
+    await new Promise<void>((accept, reject) => server.close(error => error ? reject(error) : accept()));
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

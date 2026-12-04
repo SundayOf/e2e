@@ -3,6 +3,8 @@ import { deleteVirtualDeviceIfPresent, ensureProject, ensureVirtualDevice, openD
 import { deleteMenuLink, ensureMenuLink, openMenuEditor } from './helpers/menu';
 import { deleteMnemonic, ensureMnemonic } from './helpers/mnemonic';
 
+test.use({ recoveryKinds: ['device', 'mnemonic', 'menu_item'] });
+
 test.beforeEach(async ({ page }) => {
   await signIn(page);
   await ensureProject(page, projectName);

@@ -10,6 +10,8 @@ import { alarmName, alarmTag, cleanupAlarmTag, prepareAlarmTag } from './helpers
 import { deleteMnemonic, ensureMnemonic } from './helpers/mnemonic';
 import { deleteMenuLink, ensureMenuLink, openMenuEditor } from './helpers/menu';
 
+test.use({ recoveryKinds: ['device', 'tag', 'alarm', 'mnemonic', 'menu_item', 'main_trend', 'section_trend', 'trend'] });
+
 test.beforeEach(async ({ page }) => {
   await signIn(page);
   await ensureProject(page, projectName);

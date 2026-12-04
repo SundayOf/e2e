@@ -1,6 +1,6 @@
 import { expect, test } from './helpers/test';
 import {
-  ensureProject, openDeviceTags, openDeviceTree, openProject, openTrendConfig,
+  closeMessage, ensureProject, openDeviceTags, openDeviceTree, openProject, openTrendConfig,
   openTrendList, projectName, setTagValue, signIn,
 } from './helpers/scada';
 import { openMenuEditor } from './helpers/menu';
@@ -16,7 +16,7 @@ type TrendWindow = Window & {
   rangeProbe?: { original: CanvasRenderingContext2D['fillText']; calls: Label[] };
 };
 
-test.use({ timezoneId: 'UTC' });
+test.use({ timezoneId: 'UTC', recoveryKinds: ['device', 'tag', 'main_trend', 'section_trend', 'trend', 'menu_item'] });
 
 test('Выбор периода и масштаба тренда', { tag: ['@trend', '@trn06', '@f12', '@base', '@case-0091'] }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
@@ -31,7 +31,7 @@ test('Выбор периода и масштаба тренда', { tag: ['@tre
       if (runtime.rangeProbe) CanvasRenderingContext2D.prototype.fillText = runtime.rangeProbe.original;
       delete runtime.rangeProbe;
     });
-    if (await page.locator('#div_msg .msg_close').isVisible()) await page.locator('#div_msg .msg_close').click();
+    await closeMessage(page);
     if (await page.locator('#form_edit').isVisible()) await page.locator('#form_edit .btn_cancel').click();
     if (await page.locator('#calendar').isVisible()) await page.locator('#calendar .buttons .btn_cancel').click();
     for (const selector of ['#filter_trend', '#form_edit_tag', '#form_edit_trend', '#form_edit_section_trend', '#form_edit_main_trend', '#form_edit2']) {

@@ -8,6 +8,8 @@ import {
 } from './helpers/scada';
 import { prepareOperatorTrend, removeOperatorTrend } from './helpers/trend';
 
+test.use({ recoveryKinds: ['device', 'tag', 'main_trend', 'section_trend', 'trend', 'menu_item'] });
+
 test.beforeEach(async ({ page }) => {
   await signIn(page);
   await ensureProject(page, projectName);

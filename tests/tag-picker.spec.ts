@@ -1,11 +1,13 @@
 import { saveOwned } from './helpers/owned';
 import { expect, test } from './helpers/test';
 import {
-  chooseTag, deleteVirtualDeviceIfPresent, ensureProject, ensureVirtualDevice, ensureVirtualTag,
+  closeMessage, chooseTag, deleteVirtualDeviceIfPresent, ensureProject, ensureVirtualDevice, ensureVirtualTag,
   openDeviceTags, openDeviceTree, openProject, projectName, setTagValue, signIn,
 } from './helpers/scada';
 import { deleteMenuLink, ensureMenuLink, openMenuEditor } from './helpers/menu';
 import { cleanupViewRows, openViewList, viewRow } from './helpers/view';
+
+test.use({ recoveryKinds: ['device', 'tag', 'table_tags', 'table_tag', 'menu_item'] });
 
 type FilterWindow = Window & { os: { vars: { keyup: { timer: number | false } } } };
 
@@ -22,7 +24,7 @@ test('Выбор одноимённых тегов из разных веток'
   await ensureProject(page, projectName);
   await openProject(page, projectName);
   const cleanup = async () => {
-    if (await page.locator('#div_msg .msg_close').isVisible()) await page.locator('#div_msg .msg_close').click();
+    await closeMessage(page);
     if (await page.locator('#my_confirm').isVisible()) await page.locator('#btn_cancel_confirm').click();
     if (await page.locator('#form_edit').isVisible()) await page.locator('#form_edit .btn_cancel').click();
     for (const selector of ['#form_edit2', '#form_edit_table_tag', '#form_edit_table_tags', '#form_select_data_nodes', '#form_edit_menu_item', '#form_edit_tag', '#form_edit_device_hub']) {

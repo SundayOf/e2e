@@ -6,7 +6,7 @@ import { rememberCreated } from './helpers/owned';
 import { permissionScopes } from './helpers/permission-scope';
 import { openDeviceTags, openDeviceTree, openProject, openTagAlarms, projectName, setTagValue, signIn, signInAsAdmin, signOut } from './helpers/scada';
 
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 10_000, recoveryKinds: ['device', 'tag', 'alarm'] });
 
 test('Подтверждение аварии и отзыв доступа в открытой сессии', {
   tag: ['@access', '@alarm', '@rights', '@mixed', '@permissions', '@case-0130'],

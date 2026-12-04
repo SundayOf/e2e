@@ -3,6 +3,8 @@ import { allowTagGroupWrite, expectTagAcl, getTestGroup, openTestUsers, setTestG
 import { replayUiPost } from './helpers/security';
 import { deleteVirtualDeviceIfPresent, ensureVirtualDevice, ensureVirtualTag, openDeviceTags, openDeviceTree, openProject, projectName, renameVirtualDevice, setTagValue, signIn, signInAsAdmin, signOut } from './helpers/scada';
 
+test.use({ recoveryKinds: ['device', 'tag'] });
+
 test('Запрет записи чужого тега подменой номера', { tag: ['@access', '@security', '@tags', '@sec03', '@mixed', '@permissions', '@case-0070'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
   const device = 'Контроль доступа';

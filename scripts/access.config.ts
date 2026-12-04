@@ -3,7 +3,7 @@ import base from '../playwright.config';
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'access.spec.ts',
+  testMatch: ['access.spec.ts', 'resource-capture.spec.ts', 'message.spec.ts'],
   workers: 1,
   retries: 0,
   reporter: 'list',

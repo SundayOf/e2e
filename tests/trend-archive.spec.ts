@@ -1,10 +1,12 @@
 import { expect, test } from './helpers/test';
 import {
-  ensureProject, ensureVirtualTag, openDeviceTags, openDeviceTree, openProject,
+  closeMessage, ensureProject, ensureVirtualTag, openDeviceTags, openDeviceTree, openProject,
   openTrendConfig, openTrendList, projectName, setTagValue, signIn,
 } from './helpers/scada';
 import { openMenuEditor } from './helpers/menu';
 import { prepareOperatorTrend, removeOperatorTrend } from './helpers/trend';
+
+test.use({ recoveryKinds: ['device', 'tag', 'main_trend', 'section_trend', 'trend', 'menu_item'] });
 
 type Point = { dt: number; v1: number };
 type Archive = {
@@ -22,7 +24,7 @@ test('Запись значений в архив и просмотр на тр�
   await ensureProject(page, projectName);
   await openProject(page, projectName);
   onCleanup(async () => {
-    if (await page.locator('#div_msg .msg_close').isVisible()) await page.locator('#div_msg .msg_close').click();
+    await closeMessage(page);
     if (await page.locator('#form_edit').isVisible()) await page.locator('#form_edit .btn_cancel').click();
     for (const selector of ['#filter_trend', '#form_edit_tag', '#form_edit_trend', '#form_edit_section_trend', '#form_edit_main_trend', '#form_edit2']) {
       if (await page.locator(selector).isVisible()) await page.locator(`${selector} .header > .close_form`).click();

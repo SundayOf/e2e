@@ -1,7 +1,49 @@
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
 import { bootstrapData } from '../tests/helpers/bootstrap-data';
-import { getTestGroup, openTestUserForm, readEditRights, restoreTestUserProfile, setTestGroup } from '../tests/helpers/access';
+import { getTestGroup, openTestUserForm, readEditRights, restoreTestUserProfile, setTestGroup, setAlarmPanelVisibility, setEventPanelVisibility } from '../tests/helpers/access';
+
+test('Аварии и события включаются и выключаются независимо', async ({ browser }) => {
+  let panels = [false, false];
+  const server = createServer((request, response) => {
+    response.setHeader('Content-Type', 'text/html; charset=utf-8');
+    if (request.url === '/edit_users/') { response.end('{}'); return; }
+    if (request.url === '/save_option_projects/') {
+      let body = '';
+      request.on('data', data => { body += data; });
+      request.on('end', () => { panels = JSON.parse(body); response.end('{}'); });
+      return;
+    }
+    if (request.url?.startsWith('/edit_option_projects/')) {
+      response.end(`<div id="form_edit_option_projects"><table id="table_option_projects"><tr>
+        <td>${bootstrapData.project}</td><td></td>${panels.map(enabled => `<td ${enabled ? 'class="check tbl"' : ''} onclick="this.className=this.className!=='check'?'check':''"></td>`).join('')}</tr></table>
+        <button id="form_cancel" onclick="this.parentElement.hidden=true">Отмена</button>
+        <button id="form_ok" onclick="fetch('/save_option_projects/',{method:'POST',body:JSON.stringify([...document.querySelectorAll('#table_option_projects td')].slice(2).map(cell=>!!cell.getAttribute('class')))}).then(()=>this.parentElement.hidden=true)">Сохранить</button></div>`);
+      return;
+    }
+    response.end(`<div id="panel_right"><button title="Пользователи" onclick="fetch('/edit_users/')">Пользователи</button></div>
+      <table id="table_option"><tr fl="${bootstrapData.login.toLowerCase()}"><td class="option" onclick="fetch('/edit_option_projects/user/').then(r=>r.text()).then(html=>document.querySelector('#form').innerHTML=html)">Настройки</td></tr></table><div id="form"></div>`);
+  });
+  await new Promise<void>(accept => server.listen(0, '127.0.0.1', accept));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Missing server port');
+  const context = await browser.newContext({ baseURL: `http://127.0.0.1:${address.port}` });
+  try {
+    const page = await context.newPage();
+    await page.goto('/');
+    await setAlarmPanelVisibility(page, true);
+    expect(panels).toEqual([true, false]);
+    await setEventPanelVisibility(page, true);
+    expect(panels).toEqual([true, true]);
+    await setAlarmPanelVisibility(page, false);
+    expect(panels).toEqual([false, true]);
+    await setEventPanelVisibility(page, false);
+    expect(panels).toEqual([false, false]);
+  } finally {
+    await context.close();
+    await new Promise<void>((accept, reject) => server.close(error => error ? reject(error) : accept()));
+  }
+});
 
 test('Membership cleanup preserves other groups and saved profile permissions', async ({ browser }) => {
   const groupId = '1'.repeat(32);

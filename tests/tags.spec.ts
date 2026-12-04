@@ -4,6 +4,8 @@ import {
   openDeviceTags, openDeviceTree, openProject, projectName, setTagValue, signIn, signOut,
 } from './helpers/scada';
 
+test.use({ recoveryKinds: ['device', 'tag'] });
+
 test('Сохранение логического и числового значений после входа', { tag: ['@tags', '@tag03', '@base', '@case-0076'] }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
   const device = 'Проверка значений тегов';

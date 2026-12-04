@@ -3,6 +3,8 @@ import { ensureProject, expectTagValueUnchanged, openProject, setTagValue, signI
 import { openViewList, viewRow } from './helpers/view';
 import { cleanupTrigger, editTriggerThreshold, openTriggerTags, prepareTrigger } from './helpers/trigger';
 
+test.use({ recoveryKinds: ['device', 'tag', 'link_tag_value'] });
+
 test.beforeEach(async ({ page }) => {
   await signIn(page);
   await ensureProject(page, projectName);

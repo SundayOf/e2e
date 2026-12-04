@@ -7,7 +7,7 @@ import { setPermissionRights } from './helpers/permissions';
 import { chooseTag, deleteVirtualDeviceIfPresent, ensureVirtualDevice, ensureVirtualTag, openDeviceTags, openDeviceTree, openProject, projectName, setTagValue, signIn, signInAsAdmin, signOut, waitForIdle } from './helpers/scada';
 import { replayUiPost } from './helpers/security';
 
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 10_000, recoveryKinds: ['device', 'tag', 'report', 'report_tag', 'menu_item'] });
 
 test('Доступ к экранному отчёту через пользователя и группу', {
   tag: ['@access', '@reports', '@rights', '@mixed', '@permissions', '@case-0131'],
@@ -76,7 +76,10 @@ test('Доступ к экранному отчёту через пользов�
   await openDeviceTree(page);
   await ensureVirtualDevice(page, deviceName, id => { deviceId = id; });
   await openDeviceTags(page, deviceName);
-  await ensureVirtualTag(page, { id: 2, name: tagName, type: 'Float', trend: 1 });
+  const tag = await ensureVirtualTag(page, { id: 2, name: tagName, type: 'Float', trend: 1 });
+  await openDeviceTree(page);
+  await openDeviceTags(page, deviceName);
+  await expect(tag.locator('td[id^="v"]')).toHaveText('0');
   await setTagValue(page, tagName, 23);
   await openReports();
   await expect(page.locator('#table_option').getByRole('cell', { name, exact: true }), 'Существующий отчёт не изменяем').toHaveCount(0);

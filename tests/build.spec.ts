@@ -9,6 +9,8 @@ import {
 import { deleteViewRow, openViewList, viewRow } from './helpers/view';
 import { cleanupTrigger, openTriggerTags, prepareTrigger } from './helpers/trigger';
 
+test.use({ recoveryKinds: ['device', 'tag', 'table_tags', 'table_tag', 'link_tag_value'] });
+
 test.beforeEach(async ({ page }) => {
   await signIn(page);
   await ensureProject(page, projectName);

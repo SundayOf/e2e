@@ -1,3 +1,5 @@
+import { runTitle, sectionTags } from './run-summary.mjs';
+
 const labels = { starting: 'Запускается…', running: 'Выполняется', stopping: 'Останавливается…', passed: 'Завершён', failed: 'Завершён с ошибками',
   timedout: 'Таймаут', interrupted: 'Прерван', skipped: 'Пропущен', idle: '' };
 const testLabels = { passed: 'Пройден', failed: 'Ошибка', timedout: 'Таймаут', interrupted: 'Прерван',
@@ -83,7 +85,8 @@ export function setupExecutionUI({ element, getHistory }) {
     const failedStart = current?.status === 'failed' && !current.id;
     $('#runner-status').textContent = failedStart ? 'Ошибка запуска' : current ? labels[current.status] || current.status : '';
     $('#runner-status').className = current?.status || '';
-    $('#execution-title').textContent = current?.name || (current?.kind === 'base' ? 'Полная база' : 'Выполнение');
+    $('#execution-title').textContent = current ? runTitle(current) : 'Выполнение';
+    $('#execution-sections').replaceChildren(sectionTags(element, current?.sections));
     $('#execution-completed').textContent = total ? `${completed} из ${total}` : '';
     if (badgeState !== current?.status || !badge.childNodes.length) {
       badgeState = current?.status;

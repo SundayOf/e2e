@@ -1,8 +1,10 @@
 import { expect, test } from './helpers/test';
 import {
-  deleteTag, deleteVirtualDeviceIfPresent, ensureProject, ensureVirtualDevice, ensureVirtualTag, expectTagValueUnchanged,
+  closeMessage, deleteTag, deleteVirtualDeviceIfPresent, ensureProject, ensureVirtualDevice, ensureVirtualTag, expectTagValueUnchanged,
   openDeviceTags, openDeviceTree, openProject, projectName, setTagFormula, setTagValue, signIn,
 } from './helpers/scada';
+
+test.use({ recoveryKinds: ['device', 'tag'] });
 
 test('Пересчёт формулы при изменении тега', { tag: ['@tags', '@formula', '@fx02', '@base', '@case-0022'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
@@ -136,7 +138,7 @@ test('Ошибка в формуле и её исправление', { tag: ['@
   await ensureProject(page, projectName);
   await openProject(page, projectName);
   onCleanup(async () => {
-    if (await page.locator('#div_msg .msg_close').isVisible()) await page.locator('#div_msg .msg_close').click();
+    await closeMessage(page);
     if (await page.locator('#form_edit').isVisible()) await page.reload();
     if (await editor.isVisible()) await editor.locator('.btn.cancel').click();
     if (await form.isVisible()) await form.locator('#form_cancel').click();
@@ -243,7 +245,7 @@ test('Связь формулы с переименованным и удалё�
   await ensureProject(page, projectName);
   await openProject(page, projectName);
   onCleanup(async () => {
-    if (await page.locator('#div_msg .msg_close').isVisible()) await page.locator('#div_msg .msg_close').click();
+    await closeMessage(page);
     if (await page.locator('#form_edit').isVisible()) await page.reload();
     if (await page.locator('#form_edit_formula').isVisible()) await page.locator('#form_edit_formula .btn.cancel').click();
     if (await form.isVisible()) await form.locator('#form_cancel').click();

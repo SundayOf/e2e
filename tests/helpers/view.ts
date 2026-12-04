@@ -43,7 +43,7 @@ export async function cleanupViewRows(page: Page, title: string, names: string[]
   for (const name of names) if (await viewRow(page, name).count()) await deleteViewRow(page, name, question);
 }
 
-export async function addLinkerObject(editor: Page, kind: 'мнемосхему' | 'тренд', name: string) {
+export async function addLinkerObject(editor: Page, kind: 'мнемосхему' | 'тренд' | 'таблицу тегов' | 'отчет' | 'камеру' | 'карту', name: string) {
   await editor.locator(`#panel_top [title="Добавить ${kind}"]`).click();
   const form = editor.locator('#form_edit_data');
   await expect(form).toBeVisible();

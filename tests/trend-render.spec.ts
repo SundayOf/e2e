@@ -1,10 +1,12 @@
 import { expect, test } from './helpers/test';
 import {
-  ensureProject, ensureVirtualTag, openDeviceTags, openDeviceTree, openProject,
+  closeMessage, ensureProject, ensureVirtualTag, openDeviceTags, openDeviceTree, openProject,
   openTrendList, projectName, setTagValue, signIn,
 } from './helpers/scada';
 import { openMenuEditor } from './helpers/menu';
 import { prepareOperatorTrend, removeOperatorTrend } from './helpers/trend';
+
+test.use({ recoveryKinds: ['device', 'tag', 'main_trend', 'section_trend', 'trend', 'menu_item'] });
 
 type Point = { dt: number; v1: number; c?: string };
 type Vertex = { x: number; y: number };
@@ -41,7 +43,7 @@ test('Вид линий, заливка, сглаживание и подпис�
       if (runtime.renderProbe) Object.assign(CanvasRenderingContext2D.prototype, runtime.renderProbe.original);
       delete runtime.renderProbe;
     });
-    if (await page.locator('#div_msg .msg_close').isVisible()) await page.locator('#div_msg .msg_close').click();
+    await closeMessage(page);
     if (await page.locator('#color_dialog_lite').isVisible()) await page.locator('#color_dialog_lite input.Cancel').click();
     if (await page.locator('#form_gradient_values').isVisible()) await page.locator('#form_gradient_values #form_cancel').click();
     if (await page.locator('#form_edit').isVisible()) await page.locator('#form_edit .btn_cancel').click();

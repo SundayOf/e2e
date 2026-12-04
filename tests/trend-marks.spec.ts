@@ -1,10 +1,12 @@
 import { expect, test } from './helpers/test';
 import {
-  ensureProject, ensureVirtualTag, openDeviceTags, openDeviceTree, openProject,
+  closeMessage, ensureProject, ensureVirtualTag, openDeviceTags, openDeviceTree, openProject,
   openTrendList, projectName, setTagValue, signIn,
 } from './helpers/scada';
 import { openMenuEditor } from './helpers/menu';
 import { prepareOperatorTrend, removeOperatorTrend } from './helpers/trend';
+
+test.use({ recoveryKinds: ['device', 'tag', 'main_trend', 'section_trend', 'trend', 'menu_item', 'mark_tag'], isolatedUser: true });
 
 type Mark = { dt: number; title: string };
 type Event = Mark & { type_id: number };
@@ -41,7 +43,7 @@ test('Добавление и удаление метки на тренде', { 
   };
   onCleanup(async () => {
     if (info.status !== info.expectedStatus) await page.screenshot({ path: info.outputPath('Метка перед очисткой.png'), timeout: 3000 }).catch(() => {});
-    if (await page.locator('#div_msg .msg_close').isVisible()) await page.locator('#div_msg .msg_close').click();
+    await closeMessage(page);
     if (await page.locator('#my_confirm').isVisible()) await page.locator('#btn_cancel_confirm').click();
     if (await page.locator('#form_edit').isVisible()) await page.locator('#form_edit .btn_cancel').click();
     for (const selector of ['#form_edit_mark_tag', '#form_list_marks_tag', '#filter_trend', '#form_edit_tag']) {

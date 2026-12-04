@@ -7,6 +7,8 @@ import {
   openDeviceTree, openProject, projectName, setTagValue, signIn, signInAsAdmin, signOut,
 } from './helpers/scada';
 
+test.use({ recoveryKinds: ['device', 'tag'] });
+
 test('Личное и групповое разрешение записи тега', {
   tag: ['@access', '@rights', '@tags', '@mixed', '@permissions', '@case-0125'],
 }, async ({ page, onCleanup }) => {

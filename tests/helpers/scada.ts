@@ -5,6 +5,19 @@ import { requireOwned, saveOwned } from './owned';
 
 export const projectName = bootstrapData.project;
 
+export async function closeMessage(page: Page) {
+  const message = page.locator('#div_msg');
+  // Удалённую кнопку не ищем заново: исчезнувшее сообщение уже закрыто.
+  const [errorClose] = await page.locator('#div_msg.msg_error .msg_close:visible').elementHandles();
+  if (errorClose) {
+    try { await errorClose.click({ timeout: 1000 }); }
+    catch (error) {
+      if (await message.isVisible()) throw error;
+    } finally { await errorClose.dispose(); }
+  }
+  await expect(message).toBeHidden();
+}
+
 export async function waitForIdle(page: Page) {
   await expect.poll(() => page.evaluate(() => (window as unknown as { os: { vars: { keyup: { timer: number | false } } } }).os.vars.keyup.timer === false)).toBe(true);
   await expect(page.locator('#div_msg')).toBeHidden();
@@ -57,12 +70,14 @@ export function isAdminRun() {
   return test.info().project.metadata.role === 'admin';
 }
 
-export function currentUser() {
+export function currentUser(page?: Page) {
+  const scoped = page && permissionScopes.get(page.context());
+  if (scoped) return scoped.login;
   return isAdminRun() ? bootstrapData.admin.login : testUser();
 }
 
 export async function signIn(page: Page, credentials?: { login: string; password: string }) {
-  if (!credentials && isAdminRun()) return signInAsAdmin(page);
+  if (!credentials && isAdminRun() && !permissionScopes.has(page.context())) return signInAsAdmin(page);
   credentials ??= permissionScopes.get(page.context()) ?? { login: bootstrapData.login, password: bootstrapData.password };
   if (!credentials.login || !credentials.password) throw new Error('Задайте USER и PASSWORD подготовленного пользователя в .env');
   if (credentials.login.toLowerCase() === bootstrapData.admin.login.toLowerCase()) throw new Error('Администратор и тестовый пользователь должны различаться');

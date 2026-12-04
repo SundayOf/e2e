@@ -2,7 +2,7 @@ import { rememberCreated } from './helpers/owned';
 import type { Locator, Page, Request } from '@playwright/test';
 import { expect, test } from './helpers/test';
 import {
-  chooseTag, deleteVirtualDevice, ensureProject, ensureVirtualDevice, ensureVirtualTag,
+  chooseTag, closeMessage, deleteVirtualDevice, ensureProject, ensureVirtualDevice, ensureVirtualTag,
   openDeviceTags, openDeviceTree, openProject, openTrendConfig, openTrendList,
   projectName, setTagValue, signIn,
 } from './helpers/scada';
@@ -14,7 +14,7 @@ type TrendWindow = Window & { os: { trends: { graph: {
   data: { sections: { trends: { id: string; values: { dt: number; v1: number }[] }[] }[] };
 } } } };
 
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 10_000, recoveryKinds: ['linker', 'mnemonic', 'main_trend', 'section_trend', 'trend', 'device', 'tag'] });
 
 test('Изменение состава и размеров компоновщика', { tag: ['@layout', '@lay02', '@lay03', '@lay06', '@base', '@case-0027'] }, async ({ page, context, onCleanup }, testInfo) => {
   test.setTimeout(120_000);
@@ -101,6 +101,7 @@ test('Изменение состава и размеров компоновщи
     }
     await editor?.close();
     await display?.close();
+    await closeMessage(page);
     if (await page.locator('#my_confirm').isVisible()) await page.locator('#btn_cancel_confirm').click();
     for (const id of ['form_edit2', 'form_edit_tag', 'form_edit_device_hub', 'form_edit_linker', 'form_edit_mnemonic', 'form_edit_trend', 'form_edit_section_trend', 'form_edit_main_trend']) {
       const form = page.locator(`#${id}`);

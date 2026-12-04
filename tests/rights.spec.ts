@@ -2,15 +2,17 @@ import type { Page } from '@playwright/test';
 import { testIdentity } from './helpers/bootstrap-data';
 import { expect, test } from './helpers/test';
 import {
-  deleteVirtualDeviceIfPresent, ensureVirtualDevice, ensureVirtualTag,
+  closeMessage, deleteVirtualDeviceIfPresent, ensureVirtualDevice, ensureVirtualTag,
   openDeviceTags, openDeviceTree, openProject, projectName, setTagValue, signIn, signInAsAdmin, signOut,
 } from './helpers/scada';
 import { openViewList } from './helpers/view';
 import { allowTagGroupWrite, expectTagAcl, getTestGroup, openTestUsers as openUsers, setTestGroup as setGroup, testUserRow as userRow } from './helpers/access';
 import { setPermissionRights } from './helpers/permissions';
 
+test.use({ recoveryKinds: ['device', 'tag'] });
+
 async function closeRightsForms(page: Page) {
-  if (await page.locator('#div_msg .msg_close').isVisible()) await page.locator('#div_msg .msg_close').click();
+  await closeMessage(page);
   if (await page.locator('#my_confirm').isVisible()) await page.locator('#btn_cancel_confirm').click();
   if (await page.locator('#form_edit').isVisible()) await page.locator('#form_edit .btn_cancel').click();
   for (const id of ['form_edit2', 'form_edit_user_on_groups', 'form_edit_user', 'form_edit_group_users', 'form_edit_accept_on_users', 'form_edit_accept_on_groups', 'form_edit_tag', 'form_edit_device_hub']) {

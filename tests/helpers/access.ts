@@ -123,7 +123,7 @@ export async function setTestGroup(page: Page, enabled: boolean) {
   await expect(testUserRow(page).locator('td.group')).toHaveText(expected ? String(expected) : '');
 }
 
-type ObjectAccessType = 'tag' | 'mnemonic' | 'main_trend' | 'report' | 'alarm' | 'menu';
+type ObjectAccessType = 'tag' | 'mnemonic' | 'main_trend' | 'report' | 'alarm' | 'menu' | 'linker' | 'table_tags' | 'camera' | 'map';
 
 async function openObjectAcl(page: Page, row: Locator, type: ObjectAccessType, kind: 'user' | 'group') {
   const plural = kind === 'user' ? 'users' : 'groups';
@@ -178,7 +178,7 @@ export async function setObjectAccess(page: Page, row: Locator, type: ObjectAcce
 export const setTagWriteAccess = (page: Page, tag: Locator, kind: 'user' | 'group', allowed: boolean) => setObjectAccess(page, tag, 'tag', kind, allowed);
 export const allowTagGroupWrite = (page: Page, tag: Locator) => setTagWriteAccess(page, tag, 'group', true);
 
-async function openAlarmPanelOption(page: Page) {
+async function openProjectPanelOption(page: Page, column: 2 | 3) {
   const loaded = page.waitForResponse(r => new URL(r.url()).pathname === '/edit_users/' && r.ok(), { timeout: 10_000 });
   await page.locator('#panel_right [title="Пользователи"]').click();
   await loaded;
@@ -191,19 +191,19 @@ async function openAlarmPanelOption(page: Page) {
   const form = page.locator('#form_edit_option_projects');
   await expect(form).toBeVisible();
   const project = form.locator('#table_option_projects tr').filter({ has: page.getByRole('cell', { name: projectName, exact: true }) });
-  const cell = project.locator('td, th').nth(2);
+  const cell = project.locator('td, th').nth(column);
   return { form, cell, open };
 }
 
 export async function getAlarmPanelVisibility(page: Page) {
-  const { form, cell } = await openAlarmPanelOption(page);
+  const { form, cell } = await openProjectPanelOption(page, 2);
   const value = await cell.evaluate(el => el.classList.contains('check'));
   await form.locator('#form_cancel').click();
   return value;
 }
 
-export async function setAlarmPanelVisibility(page: Page, enabled: boolean) {
-  const { form, cell, open } = await openAlarmPanelOption(page);
+async function setProjectPanelVisibility(page: Page, enabled: boolean, column: 2 | 3) {
+  const { form, cell, open } = await openProjectPanelOption(page, column);
   const original = await cell.evaluate(el => el.classList.contains('check'));
   const decoratedCheck = await cell.getAttribute('class') === 'check tbl';
   if (original === enabled) {
@@ -229,3 +229,6 @@ export async function setAlarmPanelVisibility(page: Page, enabled: boolean) {
   await form.locator('#form_cancel').click();
   return original;
 }
+
+export const setAlarmPanelVisibility = (page: Page, enabled: boolean) => setProjectPanelVisibility(page, enabled, 2);
+export const setEventPanelVisibility = (page: Page, enabled: boolean) => setProjectPanelVisibility(page, enabled, 3);

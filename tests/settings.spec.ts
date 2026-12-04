@@ -3,8 +3,10 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './helpers/test';
-import { ensureProject, openProject, projectName, signIn, signOut, isAdminRun } from './helpers/scada';
+import { closeMessage, ensureProject, openProject, projectName, signIn, signOut, isAdminRun } from './helpers/scada';
 import { deleteMnemonic, ensureMnemonic, openMnemonicEditor, saveMnemonicEditor } from './helpers/mnemonic';
+
+test.use({ recoveryKinds: ['options_font', 'mnemonic'] });
 
 test('Доступ к загрузке шрифта и применение к тексту схемы', { tag: ['@settings', '@set03', '@set04', '@base', '@case-0053'] }, async ({ page, onCleanup }, testInfo) => {
   test.setTimeout(90_000);
@@ -114,7 +116,7 @@ test('Доступ к загрузке шрифта и применение к �
     }
     if (await editor.isVisible()) await editor.locator('#form_cancel').click();
     if (await page.locator('#my_confirm').isVisible()) await page.locator('#btn_cancel_confirm').click();
-    if (await page.locator('#div_msg .msg_close').isVisible()) await page.locator('#div_msg .msg_close').click();
+    await closeMessage(page);
     await removeOwnMnemonic();
     await openSettings();
     await removeOwnFont();

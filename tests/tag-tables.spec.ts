@@ -2,11 +2,13 @@ import { saveOwned } from './helpers/owned';
 import { type Page } from '@playwright/test';
 import { expect, test } from './helpers/test';
 import {
-  chooseTag, deleteTag, deleteVirtualDeviceIfPresent, ensureProject, ensureVirtualDevice, ensureVirtualTag, expectTagValueUnchanged,
+  closeMessage, chooseTag, deleteTag, deleteVirtualDeviceIfPresent, ensureProject, ensureVirtualDevice, ensureVirtualTag, expectTagValueUnchanged,
   openDeviceTags, openDeviceTree, openProject, projectName, setTagValue, signIn,
 } from './helpers/scada';
 import { deleteMenuLink, ensureMenuLink, openMenuEditor } from './helpers/menu';
 import { cleanupViewRows, openViewList, viewRow } from './helpers/view';
+
+test.use({ recoveryKinds: ['device', 'tag', 'table_tags', 'table_tag', 'menu_item'] });
 
 async function createTable(page: Page, name: string, device: string, rows: [title: string, tag: string][]) {
   await openViewList(page, 'Таблицы тегов');
@@ -41,7 +43,7 @@ async function cleanupTable(page: Page, device: string, names: string[], menu: s
 }
 
 async function closeTableForms(page: Page) {
-  if (await page.locator('#div_msg .msg_close').isVisible()) await page.locator('#div_msg .msg_close').click();
+  await closeMessage(page);
   if (await page.locator('#my_confirm').isVisible()) await page.locator('#btn_cancel_confirm').click();
   for (const selector of ['#form_edit2', '#form_select_data_nodes', '#form_edit_table_tag', '#form_edit_table_tags', '#form_edit_menu_item', '#form_edit_device_hub', '#form_edit_tag', '#form_edit']) {
     const form = page.locator(selector);

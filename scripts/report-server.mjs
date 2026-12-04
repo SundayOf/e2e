@@ -158,7 +158,7 @@ export function createReportServer({ root = resolve('reports/history'), runner =
       let file;
       let fileRoot = root;
       let rawAttachment = false;
-      if (['/', '/index.html', '/app.css', '/app.js', '/storage-ui.mjs', '/connection-notice.mjs', '/catalog-ui.mjs', '/run-command.mjs', '/execution-ui.mjs', '/diagnostics-ui.mjs'].includes(url.pathname)) {
+      if (['/', '/index.html', '/app.css', '/app.js', '/storage-ui.mjs', '/connection-notice.mjs', '/catalog-ui.mjs', '/run-command.mjs', '/execution-ui.mjs', '/diagnostics-ui.mjs', '/run-summary.mjs'].includes(url.pathname)) {
         file = join(root, url.pathname === '/' ? 'index.html' : url.pathname.slice(1));
       } else {
         const pathname = decodeURIComponent(url.pathname);

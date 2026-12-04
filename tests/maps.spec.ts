@@ -2,7 +2,7 @@ import { rememberCreated, saveOwned } from './helpers/owned';
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from './helpers/test';
 import {
-  chooseTag, deleteVirtualDevice, ensureProject, ensureVirtualDevice, ensureVirtualTag,
+  closeMessage, chooseTag, deleteVirtualDevice, ensureProject, ensureVirtualDevice, ensureVirtualTag,
   openDeviceTags, openDeviceTree, openProject, projectName, setTagValue, signIn,
 } from './helpers/scada';
 import { deleteViewRow, openViewList, viewRow } from './helpers/view';
@@ -21,7 +21,7 @@ type OwnMap = { name: string; id: string; markerId: string; markerName: string; 
 type Cleanup = (action: () => Promise<void>) => void;
 const tileRequests = new WeakMap<Page, Set<string>>();
 
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 10_000, recoveryKinds: ['device', 'tag', 'map', 'map_object'] });
 test.beforeEach(async ({ page }) => {
   tileRequests.set(page, new Set());
   await page.route(url => /(^|\.)tile\.openstreetmap\.org$/.test(url.hostname) && /^\/\d+\/\d+\/\d+\.png$/.test(url.pathname), async route => {
@@ -82,7 +82,7 @@ async function createMap(page: Page, onCleanup: Cleanup, info: TestInfo, name: s
   const map: OwnMap = { name, id: '', markerId: '', markerName: '', knownIds: new Set(ids) };
   onCleanup(async () => {
     if (info.status !== info.expectedStatus) await page.screenshot({ path: info.outputPath('Карта перед очисткой.png'), timeout: 3000 }).catch(() => {});
-    if (await page.locator('#div_msg .msg_close').isVisible()) await page.locator('#div_msg .msg_close').click();
+    await closeMessage(page);
     if (await page.locator('#my_confirm').isVisible()) await page.locator('#btn_cancel_confirm').click();
     for (const id of ['form_edit_map_objects', 'form_edit_map']) {
       const form = page.locator(`#${id}`);

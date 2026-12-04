@@ -8,7 +8,7 @@ import { setPermissionRights } from './helpers/permissions';
 import { deleteTrend, openProject, openTrendList, projectName, signIn, signInAsAdmin, signOut, waitForIdle } from './helpers/scada';
 
 type Kind = 'mnemonic' | 'main_trend' | 'menu';
-test.use({ actionTimeout: 10_000 });
+test.use({ actionTimeout: 10_000, recoveryKinds: ['mnemonic', 'main_trend', 'menu_item'] });
 
 async function openList(page: Page, kind: Kind) {
   if (kind === 'menu') return openMenuEditor(page);

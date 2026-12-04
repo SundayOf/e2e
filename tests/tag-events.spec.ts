@@ -4,6 +4,8 @@ import {
   openDeviceTags, openDeviceTree, openProject, projectName, setTagValue, signIn, currentUser,
 } from './helpers/scada';
 
+test.use({ recoveryKinds: ['device', 'tag'], isolatedUser: true });
+
 test('Включение и отключение журнала событий тега', { tag: ['@tags', '@tag10', '@base', '@case-0072'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
   const device = 'Журналирование тега';
@@ -15,7 +17,7 @@ test('Включение и отключение журнала событий �
   const usersLoaded = page.waitForResponse(r => new URL(r.url()).pathname === '/edit_users/' && r.ok());
   await page.locator('#panel_right [title="Пользователи"]').click();
   await (await usersLoaded).finished();
-  const actor = await page.locator(`#table_option tr[fl="${currentUser().toLowerCase()}"] td`).nth(2).innerText();
+  const actor = await page.locator(`#table_option tr[fl="${currentUser(page).toLowerCase()}"] td`).nth(2).innerText();
   await expect.poll(() => page.evaluate(() => (window as unknown as { os: { vars: { keyup: { timer: number | false } } } }).os.vars.keyup.timer === false)).toBe(true);
   await expect(page.locator('#div_msg')).toBeHidden();
   const originalEventsSelected = await page.locator('#check_events').isChecked();

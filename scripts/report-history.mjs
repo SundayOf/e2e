@@ -7,6 +7,8 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { hostname } from 'node:os';
 import { stripVTControlCharacters } from 'node:util';
+import { sections } from './test-catalog.mjs';
+import { runTitle } from './report-ui/run-summary.mjs';
 
 const require = createRequire(import.meta.url);
 const { yauzl, yazl } = require('playwright-core/lib/utilsBundle');
@@ -84,6 +86,7 @@ function readRun(root, id) {
     if (data.managedBy !== marker || data.id !== id || !Number.isFinite(data.started)) return null;
     if (data.selection !== undefined && (!Array.isArray(data.selection) || data.selection.some(title => typeof title !== 'string'))) return null;
     if (data.name !== undefined && typeof data.name !== 'string') return null;
+    if (data.sections !== undefined && (!Array.isArray(data.sections) || data.sections.some(section => typeof section !== 'string'))) return null;
     if (data.tests !== undefined && (!Array.isArray(data.tests) || data.tests.some(test =>
       !test || typeof test.id !== 'string' || typeof test.title !== 'string' || typeof test.status !== 'string' ||
       !Array.isArray(test.attachments) || test.attachments.some(attachment => typeof attachment?.name !== 'string' || typeof attachment.path !== 'string') ||
@@ -471,7 +474,7 @@ export function createArtifactArchive(root, id) {
 }
 
 export function writeIndex(root) {
-  for (const name of ['index.html', 'app.css', 'app.js', 'catalog-ui.mjs', 'run-command.mjs', 'execution-ui.mjs', 'diagnostics-ui.mjs', 'storage-ui.mjs', 'connection-notice.mjs']) {
+  for (const name of ['index.html', 'app.css', 'app.js', 'catalog-ui.mjs', 'run-command.mjs', 'execution-ui.mjs', 'diagnostics-ui.mjs', 'storage-ui.mjs', 'connection-notice.mjs', 'run-summary.mjs']) {
     const target = join(root, name);
     inside(root, target);
     const source = fileURLToPath(new URL(`./report-ui/${name}`, import.meta.url));
@@ -519,20 +522,14 @@ export function isFullBase(tests, configFile) {
   return tests.length === ids.length && tests.every(t => ids.includes(t.id));
 }
 
-export function runName(tests, kind) {
-  if (kind === 'base') return 'Полная база';
-  if (!tests.length) return 'Выборочные проверки';
-  if (tests.length === 1) return tests[0].title;
-  const sections = [
-    ['tagtable', 'Таблицы тегов'], ['formula', 'Формулы'], ['tags', 'Теги'],
-    ['alarm', 'Аварии'], ['trigger', 'Триггеры'], ['trend', 'Тренды'],
-    ['tree', 'Дерево проекта'], ['layout', 'Компоновщики'], ['mnemonic', 'Мнемосхемы'],
-    ['menu', 'Меню'], ['files', 'Файлы'], ['settings', 'Настройки'],
-    ['camera', 'Камеры'], ['map', 'Карты'], ['access', 'Доступ'],
-    ['guide', 'Руководство'], ['project', 'Проект'], ['jobs', 'Отчёты и планировщики'],
-  ];
-  const tags = tests.map(test => new Set(test.tags.map(tag => tag.replace(/^@/, ''))));
-  return sections.find(([tag]) => tags.every(set => set.has(tag)))?.[1] || 'Выборочные проверки';
+export function runName(tests) {
+  return runTitle({ total: tests.length, selection: tests.map(test => test.title) });
+}
+
+export function runSections(tests) {
+  const cases = JSON.parse(readFileSync(new URL('../docs/cases.json', import.meta.url), 'utf8')).cases;
+  const names = new Map(cases.map(item => [item.id, sections[item.section]]));
+  return [...new Set(tests.flatMap(test => (test.tags || []).map(tag => names.get(tag.replace(/^@/, ''))).filter(Boolean)))];
 }
 
 export function setPinned(root, id, pinned) {
@@ -555,12 +552,13 @@ export default class HistoryReporter {
     this.total = tests.length;
     this.selection = tests.map(t => t.title);
     this.kind = isFullBase(tests, this.configFile) ? 'base' : 'selection';
-    this.name = runName(tests, this.kind);
+    this.name = runName(tests);
+    this.sections = runSections(tests);
     this.tests = tests.map(test => ({ id: test.id, title: test.title, project: test.parent.project()?.name || '', status: 'notRun', attachments: [] }));
     const manifest = join(this.options.runDir, 'run.json');
     if (existsSync(manifest)) {
       const data = JSON.parse(readFileSync(manifest, 'utf8'));
-      save(manifest, { ...data, name: this.name, kind: this.kind, total: this.total, selection: this.selection, tests: this.tests });
+      save(manifest, { ...data, name: this.name, sections: this.sections, kind: this.kind, total: this.total, selection: this.selection, tests: this.tests });
     }
   }
   saveProgress() {
