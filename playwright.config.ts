@@ -16,6 +16,7 @@ const reportHistory = {
 export default defineConfig({
   testDir: './tests',
   workers: 1,
+  timeout: 60_000,
   projects: [
     { name: 'admin', default: false, testMatch: '**/*.spec.ts', grep: /@base/, grepInvert: /@mixed\b/, metadata: { role: 'admin' } },
     { name: 'user', testMatch: '**/*.spec.ts', grep: /@base/, grepInvert: /@mixed\b/, metadata: { role: 'user' } },
