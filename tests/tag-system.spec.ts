@@ -8,7 +8,7 @@ test.use({ recoveryKinds: ['device', 'tag'] });
 
 test('Защита системного тега от удаления', { tag: ['@tags', '@tag12', '@base', '@case-0079'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
-  const device = 'Защита системного тега';
+  const device = 'Устройство';
   await signIn(page);
   await ensureProject(page, projectName);
   await openProject(page, projectName);

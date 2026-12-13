@@ -26,7 +26,7 @@ async function setAccess(page: Page, row: Locator, type: Kind, kind: 'user' | 'g
 }
 
 for (const [index, kind] of (['mnemonic', 'main_trend', 'menu'] as const).entries()) {
-  const name = kind === 'main_trend' ? 'Доступ к графику' : kind === 'menu' ? 'Доступ к пункту меню' : 'Доступ к схеме';
+  const name = kind === 'main_trend' ? 'Тренд' : kind === 'menu' ? 'Ссылка' : 'Схема';
   test(`${name} через пользователя и группу`, {
     tag: ['@access', '@rights', '@mixed', '@permissions', `@case-${(127 + index).toString().padStart(4, '0')}`],
   }, async ({ page, permissionData, onCleanup }) => {

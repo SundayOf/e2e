@@ -18,13 +18,13 @@ test.use({ actionTimeout: 10_000, recoveryKinds: ['linker', 'mnemonic', 'main_tr
 
 test('Изменение состава и размеров компоновщика', { tag: ['@layout', '@lay02', '@lay03', '@lay06', '@base', '@case-0027'] }, async ({ page, context, onCleanup }, testInfo) => {
   test.setTimeout(120_000);
-  const deviceName = 'Датчик резервуара';
-  const tagName = 'Уровень воды';
+  const deviceName = 'Устройство';
+  const tagName = 'Тег';
   const own = {
-    mnemonic: { name: 'Состояние резервуара', id: '' },
-    replacement: { name: 'Показания насосной', id: '' },
-    trend: { name: 'Уровень резервуара', id: '' },
-    layout: { name: 'Панель насосной', id: '' },
+    mnemonic: { name: 'Схема 1', id: '' },
+    replacement: { name: 'Схема 2', id: '' },
+    trend: { name: 'Тренд', id: '' },
+    layout: { name: 'Компоновщик', id: '' },
   };
   const initialIds = new Set<string>();
   const claimId = (value: unknown) => {
@@ -156,7 +156,7 @@ test('Изменение состава и размеров компоновщи
     await expect(viewRow(page, own.trend.name)).toHaveAttribute('rec_id', own.trend.id);
     await openTrendConfig(page, own.trend.name);
     await page.locator('#header_main .btn_add').filter({ hasText: '+Добавить секцию' }).click();
-    await page.locator('#form_edit_section_trend #name').fill('Резервуар');
+    await page.locator('#form_edit_section_trend #name').fill('Секция');
     await page.locator('#form_edit_section_trend #form_ok').click();
     await page.locator('#panel_main2 [id^="table_section_id_"] th .btn_add[onclick*="os.trends.edit"]').click();
     const form = page.locator('#form_edit_trend');
@@ -321,7 +321,7 @@ test('Изменение состава и размеров компоновщи
     const shownLevel = mnemonic.locator(`#my_svg text[id="${textId}"]`);
     const readLevel = () => readText(shownLevel);
     await expect(shownLevel).toBeVisible();
-    await expect.poll(readLevel, { timeout: 10_000 }).toBe('Уровень воды: 2');
+    await expect.poll(readLevel, { timeout: 10_000 }).toBe('Тег: 2');
     await expect(trend.locator('#main_canvas')).toBeVisible();
     await expect(trend.locator('#vis_legend .title_it')).toHaveText(tagName);
     const graphMenu = operator.locator('#menu_nav_trend.show-menu');
@@ -351,7 +351,7 @@ test('Изменение состава и размеров компоновщи
         await expect(shownLevel).toBeVisible();
         await expect(trend.locator('#main_canvas')).toBeVisible();
         await expect(trend.locator('#vis_legend .title_it')).toHaveText(tagName);
-        await expect.poll(readLevel, { timeout: 10_000 }).toBe(`Уровень воды: ${previousValue}`);
+        await expect.poll(readLevel, { timeout: 10_000 }).toBe(`Тег: ${previousValue}`);
         await expect(trend.locator('#play_trend_dt')).not.toHaveClass(/cplay/);
         await openGraphMenu();
         await graphMenu.locator('#menu_play_trend_x').click();
@@ -360,7 +360,7 @@ test('Изменение состава и размеров компоновщи
         await graphMenu.locator('#menu_play_trend_x').click();
         await expect(trend.locator('#play_trend_dt')).not.toHaveClass(/cplay/);
         await setTagValue(page, tagName, value);
-        await expect.poll(readLevel, { timeout: 10_000 }).toBe(`Уровень воды: ${value}`);
+        await expect.poll(readLevel, { timeout: 10_000 }).toBe(`Тег: ${value}`);
         await expect.poll(() => trend.locator('body').evaluate((body, expected) => {
           const runtime = body.ownerDocument.defaultView as unknown as TrendWindow;
           const graph = runtime.os.trends.graph;
@@ -389,7 +389,7 @@ test('Изменение состава и размеров компоновщи
   });
 
   await test.step('Создать вторую схему', async () => {
-    replacementTextId = await createMnemonic(own.replacement, 'Уровень насосной');
+    replacementTextId = await createMnemonic(own.replacement, 'Текст');
   });
 
   await test.step('Заменить схему и сохранить тренд', async () => {
@@ -410,12 +410,12 @@ test('Изменение состава и размеров компоновщи
     await expect(layout.locator(`[mnemonic-id="${own.replacement.id}"]`)).toHaveCount(1);
     const text = layout.frameLocator(`[mnemonic-id="${own.replacement.id}"] iframe`).locator(`#my_svg text[id="${replacementTextId}"]`);
     await expect(text).toBeVisible();
-    await expect.poll(() => readText(text), { timeout: 10_000 }).toBe('Уровень насосной: -2.5');
+    await expect.poll(() => readText(text), { timeout: 10_000 }).toBe('Текст: -2.5');
     await expect(layout.frameLocator(`[trend-id="${own.trend.id}"] iframe`).locator('#main_canvas')).toBeVisible();
     await openTree();
     await openDeviceTags(page, deviceName);
     await setTagValue(page, tagName, 9);
-    await expect.poll(() => readText(text), { timeout: 10_000 }).toBe('Уровень насосной: 9');
+    await expect.poll(() => readText(text), { timeout: 10_000 }).toBe('Текст: 9');
     await operator.close();
     display = undefined;
   });
@@ -441,14 +441,14 @@ test('Изменение состава и размеров компоновщи
     const { page: operator, layout } = await openPanel();
     const text = layout.frameLocator(`[mnemonic-id="${own.replacement.id}"] iframe`).locator(`#my_svg text[id="${replacementTextId}"]`);
     await expect(text).toBeVisible();
-    await expect.poll(() => readText(text), { timeout: 10_000 }).toBe('Уровень насосной: 9');
+    await expect.poll(() => readText(text), { timeout: 10_000 }).toBe('Текст: 9');
     await expect(layout.locator('[trend-id]')).toHaveCount(0);
     expect(operator.frames().some(frame => new URL(frame.url(), 'http://localhost:8080').pathname === `/open_linker_trend/${own.trend.id}/`)).toBe(false);
     trendRequests = 0;
     await openTree();
     await openDeviceTags(page, deviceName);
     await setTagValue(page, tagName, 12);
-    await expect.poll(() => readText(text), { timeout: 10_000 }).toBe('Уровень насосной: 12');
+    await expect.poll(() => readText(text), { timeout: 10_000 }).toBe('Текст: 12');
     // Окно наблюдения за лишним опросом архива, не SLA и не проверка серверного реестра подписок.
     await operator.waitForTimeout(2000);
     expect(trendRequests).toBe(0);

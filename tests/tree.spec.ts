@@ -9,8 +9,8 @@ test.use({ actionTimeout: 10_000, recoveryKinds: ['device_group', 'device', 'tag
 
 test('Создание устройства с тегами внутри группы', { tag: ['@tree', '@tree02', '@base', '@case-0085'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
-  const groupName = 'Насосная станция';
-  const deviceName = 'Резервуар';
+  const groupName = 'Группа';
+  const deviceName = 'Устройство';
   let groupId = '';
   let deviceId = '';
   const node = (name: string) => page.locator('#panel_main2 #main span.devices_tree_title').and(page.getByText(name, { exact: true }));
@@ -136,14 +136,14 @@ test('Создание устройства с тегами внутри гру�
     await expect(page.locator('#header_main')).toContainText(deviceName);
     await expect(page.locator('#table_option')).toBeVisible();
   };
-  const level = page.locator('#table_option tr[rec_id]').filter({ has: page.getByRole('cell', { name: 'Уровень воды', exact: true }) });
+  const level = page.locator('#table_option tr[rec_id]').filter({ has: page.getByRole('cell', { name: 'Тег', exact: true }) });
   const control = page.locator('#table_option tr[rec_id]').filter({ has: page.getByRole('cell', { name: 'Давление', exact: true }) });
   let levelId = '';
   let controlId = '';
   await test.step('Открыть дерево заново и записать значения тегов', async () => {
     await readHierarchy();
     await openTags();
-    await ensureVirtualTag(page, { id: 2, name: 'Уровень воды', type: 'Float' });
+    await ensureVirtualTag(page, { id: 2, name: 'Тег', type: 'Float' });
     await ensureVirtualTag(page, { id: 3, name: 'Давление', type: 'Float' });
     levelId = (await level.getAttribute('rec_id'))!;
     controlId = (await control.getAttribute('rec_id'))!;
@@ -152,7 +152,7 @@ test('Создание устройства с тегами внутри гру�
     expect(levelId).not.toBe(controlId);
     await expect(level.locator('td[id^="v"]')).toHaveText('0');
     await expect(control.locator('td[id^="v"]')).toHaveText('0');
-    await setTagValue(page, 'Уровень воды', 7);
+    await setTagValue(page, 'Тег', 7);
     await setTagValue(page, 'Давление', 9);
   });
   await test.step('Проверить группу, теги и их значения после открытия', async () => {
@@ -162,7 +162,7 @@ test('Создание устройства с тегами внутри гру�
     await expect(control).toHaveAttribute('rec_id', controlId);
     await expect(level.locator('td[id^="v"]')).toHaveText('7');
     await expect(control.locator('td[id^="v"]')).toHaveText('9');
-    await setTagValue(page, 'Уровень воды', -2.5);
+    await setTagValue(page, 'Тег', -2.5);
     await readHierarchy();
     await openTags();
     await expect(level).toHaveAttribute('rec_id', levelId);

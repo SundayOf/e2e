@@ -14,8 +14,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('Поиск мнемосхемы', { tag: ['@mnemonic', '@base', '@case-0097'] }, async ({ page, onCleanup }) => {
-  const name = 'FilterTest';
-  const row = page.locator('#table_option tr[fn="filtertest"]');
+  const name = 'Схема';
+  const row = page.locator('#table_option tr[fn="схема"]');
   await page.locator('[title="Мнемосхемы"]').click();
   await expect(page.locator('#table_option tr[fn="индикаторы"]')).toBeVisible();
   if (await row.count()) await deleteMnemonic(page, name);
@@ -37,20 +37,20 @@ test('Поиск мнемосхемы', { tag: ['@mnemonic', '@base', '@case-009
 });
 
 test('Скрытие и показ легенды тренда', { tag: ['@trend', '@base', '@case-0098'] }, async ({ page, onCleanup }) => {
-  const name = 'TrendUiLegend';
+  const name = 'Тренд';
   onCleanup(async () => {
     await removeOperatorTrend(page, name);
   });
   await prepareOperatorTrend(page, name);
-  await expect(page.locator('#vis_legend .title_it')).toHaveText('Level');
+  await expect(page.locator('#vis_legend .title_it')).toHaveText('Тег');
   await page.locator('[title="Скрыть легенду"]').click();
   await expect(page.locator('#vis_legend')).toBeHidden();
   await page.locator('[title="Показать легенду"]').click();
-  await expect(page.locator('#vis_legend .title_it')).toHaveText('Level');
+  await expect(page.locator('#vis_legend .title_it')).toHaveText('Тег');
 });
 
 test('Переключение тренда между архивом и онлайн', { tag: ['@trend', '@base', '@case-0099'] }, async ({ page, onCleanup }) => {
-  const name = 'TrendUiOnline';
+  const name = 'Тренд';
   onCleanup(async () => {
     await removeOperatorTrend(page, name);
   });
@@ -67,10 +67,10 @@ test('Создание, изменение и удаление компонов�
   test.setTimeout(60_000);
   const title = 'Компоновщики';
   const form = page.locator('#form_edit_linker');
-  const original = 'LayoutTest';
-  const edited = 'LayoutTest2';
-  const mnemonic = 'LayoutTarget';
-  const trend = 'LayoutTrend';
+  const original = 'Компоновщик';
+  const edited = 'Изменённый компоновщик';
+  const mnemonic = 'Схема';
+  const trend = 'Тренд';
   onCleanup(async () => {
     if (await form.isVisible()) await form.locator('#form_cancel').click();
     await cleanupViewRows(page, title, [edited, original], 'Удалить компоновщик(и)?');
@@ -125,8 +125,8 @@ test('Создание, изменение и удаление отключён�
   test.setTimeout(60_000);
   const title = 'Камеры IP';
   const form = page.locator('#form_edit_camera');
-  const original = 'CameraTest';
-  const edited = 'CameraTest2';
+  const original = 'Камера';
+  const edited = 'Изменённая камера';
   await cleanupViewRows(page, title, [edited, original], 'Удалить камеру(ы)?', 'Камеры');
   onCleanup(async () => {
     if (await form.isVisible()) await form.locator('#form_cancel').click();
@@ -164,8 +164,8 @@ test('Создание, изменение и удаление отключён�
 test('Создание, изменение и удаление карты', { tag: ['@map', '@base', '@case-0102'] }, async ({ page, onCleanup }) => {
   const title = 'Карты';
   const form = page.locator('#form_edit_map');
-  const original = 'MapTest';
-  const edited = 'MapTest2';
+  const original = 'Карта';
+  const edited = 'Изменённая карта';
   await cleanupViewRows(page, title, [edited, original], 'Удалить карту(ы)?');
   onCleanup(async () => {
     if (await form.isVisible()) await form.locator('#form_cancel').click();

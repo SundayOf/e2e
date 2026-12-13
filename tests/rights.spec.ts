@@ -93,8 +93,8 @@ test('Сохранение личных прав', { tag: ['@access', '@rights',
 
 test('Запись тега по праву группы', { tag: ['@access', '@rights', '@g03', '@mixed', '@permissions', '@case-0060'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(60_000);
-  const deviceName = 'Проверка групповой записи';
-  const tagName = 'Уровень воды';
+  const deviceName = 'Устройство';
+  const tagName = 'Тег';
   const initialGroup = await getTestGroup(page);
   let deviceId = '';
   let role: 'test' | 'autotest' | 'none' = 'test';
@@ -143,7 +143,7 @@ test('Запись тега по праву группы', { tag: ['@access', '@
 
 test('Запрет записи тега без права', { tag: ['@access', '@rights', '@s02', '@mixed', '@permissions', '@case-0061'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(60_000);
-  const deviceName = 'Проверка запрета записи';
+  const deviceName = 'Устройство';
   const tagName = 'Давление';
   const initialGroup = await getTestGroup(page);
   let deviceId = '';

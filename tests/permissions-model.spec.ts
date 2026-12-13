@@ -59,7 +59,7 @@ for (const [index, source] of ['user', 'group'].entries()) {
     await enterUser(page);
     const form = await openSubjectEditor(page, subject.ids.user);
     await expect(form.locator('#change_password')).not.toBeChecked();
-    const allowedName = 'Оператор с доступом';
+    const allowedName = 'Пользователь 2';
     await form.locator('#name').fill(allowedName);
     const saved = page.waitForResponse(r => new URL(r.url()).pathname.startsWith(`/save_user/${subject.ids.user}/`) && r.request().method() === 'POST');
     await form.locator('#form_ok').click();
@@ -69,7 +69,7 @@ for (const [index, source] of ['user', 'group'].entries()) {
     await expect(form).toBeHidden();
     await openSubjectEditor(page, subject.ids.user);
     await expect(form.locator('#name')).toHaveValue(allowedName);
-    await form.locator('#name').fill('Оператор после отзыва');
+    await form.locator('#name').fill('Изменённый пользователь');
     let adminContext: BrowserContext | undefined;
     onCleanup(async () => { await adminContext?.close(); });
     adminContext = await browser.newContext({ baseURL: page.url(), ignoreHTTPSErrors: true });
@@ -84,7 +84,7 @@ for (const [index, source] of ['user', 'group'].entries()) {
       await form.locator('#form_ok').click();
       response = await rejected;
     } else {
-      response = await replayUiPost(page, positive.request(), positive.url(), Buffer.from(JSON.stringify({ ...original, name: 'Оператор после отзыва' })));
+      response = await replayUiPost(page, positive.request(), positive.url(), Buffer.from(JSON.stringify({ ...original, name: 'Изменённый пользователь' })));
     }
     const body = await response.text();
     let error = false;

@@ -9,7 +9,7 @@ test.use({ recoveryKinds: ['device', 'tag'] });
 
 test('Включение и отключение чтения и записи тега', { tag: ['@tags', '@tag08', '@base', '@case-0074'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
-  const device = 'Режимы тега';
+  const device = 'Устройство';
   const tag = 'Проверяемый';
   const form = page.locator('#form_edit_tag');
   await signIn(page);

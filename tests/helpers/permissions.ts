@@ -7,8 +7,8 @@ import { rememberCreated, requireOwned, saveOwned } from './owned';
 import { signInAsAdmin, signOut, waitForIdle } from './scada';
 
 const login = 'rights_operator';
-const userName = 'Оператор проверки прав';
-const groupName = 'Операторы проверки прав';
+const userName = 'Пользователь';
+const groupName = 'Группа';
 const lists = {
   project: { title: 'Проекты', path: '/edit_projects/' },
   user: { title: 'Пользователи', path: '/edit_users/' },
@@ -18,7 +18,7 @@ const lists = {
 export type PermissionState = PermissionScope & { journal: AdministrationJournal; groupName: string };
 
 export function newPermissionState(secondary = false): PermissionState {
-  const name = secondary ? 'Операторы просмотра' : groupName;
+  const name = secondary ? 'Группа 2' : groupName;
   const account = secondary ? 'rights_subject' : login;
   expect([bootstrapData.login.toLowerCase(), bootstrapData.admin.login.toLowerCase()]).not.toContain(account);
   expect(bootstrapData.group).not.toBe(name);

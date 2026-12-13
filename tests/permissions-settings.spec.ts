@@ -95,7 +95,7 @@ test('Повторная и неподходящая загрузка шрифт
   test.setTimeout(120_000);
   const font = await createFont(page, 'Шрифт проверки формата', onCleanup, info);
   const fixture = await fontFile();
-  const valid = { name: 'Шрифт панели.ttf', mimeType: 'font/ttf', buffer: fixture };
+  const valid = { name: 'Шрифт.ttf', mimeType: 'font/ttf', buffer: fixture };
   const expectedHash = hash(fixture);
   for (const attempt of ['Первая загрузка', 'Повторная загрузка']) {
     await test.step(attempt, async () => {
@@ -137,7 +137,7 @@ test('Настройки шрифтов защищены от изменения
   if (!permissionData) throw new Error('Не создан временный пользователь');
   const font = await createFont(page, 'Шрифт проверки доступа', onCleanup, info);
   const fixture = await fontFile();
-  expect((await upload(page, font.id, { name: 'Шрифт панели.ttf', mimeType: 'font/ttf', buffer: fixture })).rejected).toBe(false);
+  expect((await upload(page, font.id, { name: 'Шрифт.ttf', mimeType: 'font/ttf', buffer: fixture })).rejected).toBe(false);
   await openSettings(page);
   expect(await fontHash(page, font.id)).toBe(hash(fixture));
   await expect(font.options.getByRole('cell', { name: 'Недоступный шрифт', exact: true }), 'Занятое имя не используем в попытке создания').toHaveCount(0);

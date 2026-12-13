@@ -24,20 +24,24 @@ test('Map recovery preserves the places count before deleting its parent', async
   }
 });
 
-test('Creation response reaches the browser only after durable ownership is saved', async ({ browser }) => {
+for (const kind of ['map', 'map_object', 'map_point'] as const) test(`Creation and deletion of ${kind} persist ownership at the response boundary`, async ({ browser }) => {
   const id = '1'.repeat(32);
+  const parent = '2'.repeat(32);
+  const list = kind === 'map' ? '/edit_maps/' : `/edit_${kind}s/${parent}/`;
+  const deletion = kind === 'map' ? '/delete_map/' : `/delete_${kind}/${parent}/`;
+  const key = { map: 'map_id', map_object: 'object_id', map_point: 'point_id' }[kind];
   let exists = false;
   const directory = mkdtempSync(join(tmpdir(), 'capture-resources-'));
   const server = createServer((request, response) => {
-    if (request.url === '/save_map//') {
+    if (request.url === `/save_${kind}//`) {
       exists = true;
       response.setHeader('Content-Type', 'application/json');
-      response.end(JSON.stringify({ map_id: id }));
-    } else if (request.url === '/delete_map/') {
+      response.end(JSON.stringify({ [key]: id }));
+    } else if (request.url === deletion) {
       exists = false;
       response.setHeader('Content-Type', 'application/json');
       response.end(JSON.stringify({ ids: [id] }));
-    } else if (request.url === '/edit_maps/') {
+    } else if (request.url === list) {
       response.end(`<table id="table_option">${exists ? `<tr rec_id="${id}"><td>Map</td></tr>` : ''}</table>`);
     } else response.end('<!doctype html><title>Resource capture check</title>');
   });
@@ -48,17 +52,17 @@ test('Creation response reaches the browser only after durable ownership is save
   const context = await browser.newContext();
   const page = await context.newPage();
   const journal = new RecoveryJournal(directory, { baseURL: origin, project: 'test', admin: 'operator' });
-  const stop = await captureResources(context, origin, journal, ['map']);
+  const stop = await captureResources(context, origin, journal, [kind]);
   try {
     await page.goto(origin);
-    await page.evaluate(async () => {
-      const response = await fetch('/save_map//', { method: 'POST', body: JSON.stringify({ name: 'Map' }) });
+    await page.evaluate(async ({ kind, parent }) => {
+      const response = await fetch(`/save_${kind}//`, { method: 'POST', body: JSON.stringify({ name: 'Map', map_id: parent }) });
       if (!response.ok) throw new Error('Creation failed');
       await response.json();
-    });
+    }, { kind, parent });
     expect(journal.read().resources.map(item => item.id)).toEqual([id]);
     expect(journal.read().pending).toEqual([]);
-    await page.evaluate(async () => { await fetch('/delete_map/', { method: 'POST', body: '{}' }); });
+    await page.evaluate(async deletion => { await fetch(deletion, { method: 'POST', body: '{}' }); }, deletion);
     expect(journal.read().resources).toEqual([]);
     await stop();
   } finally {
@@ -86,11 +90,12 @@ test('File recovery inventories foreign descendants in sibling children containe
   }
 });
 
-for (const missingStatus of [403, 404]) test(`Missing child list ${missingStatus} requires a fresh read proving its parent was deleted`, async ({ browser }) => {
+for (const kind of ['tag', 'map_point'] as const) for (const missingStatus of [403, 404]) test(`Missing ${kind} list ${missingStatus} requires a fresh read proving its parent was deleted`, async ({ browser }) => {
   const device = '1'.repeat(32);
   let present = false;
   const server = createServer((request, response) => {
-    if (request.url === '/edit_devices/') response.end(`<div id="main">${present ? `<span class="devices_tree_title" node_id="${device}"></span>` : ''}</div>`);
+    if (kind === 'tag' && request.url === '/edit_devices/') response.end(`<div id="main">${present ? `<span class="devices_tree_title" node_id="${device}"></span>` : ''}</div>`);
+    else if (kind === 'map_point' && request.url === '/edit_maps/') response.end(`<table id="table_option">${present ? `<tr rec_id="${device}"></tr>` : ''}</table>`);
     else { response.statusCode = missingStatus; response.end('Missing'); }
   });
   await new Promise<void>(accept => server.listen(0, '127.0.0.1', accept));
@@ -99,7 +104,7 @@ for (const missingStatus of [403, 404]) test(`Missing child list ${missingStatus
   const context = await browser.newContext();
   try {
     await context.newPage();
-    const read = () => resourceRows(context, `http://127.0.0.1:${address.port}`, { kind: 'tag', parent: device });
+    const read = () => resourceRows(context, `http://127.0.0.1:${address.port}`, { kind, parent: device });
     expect(await read()).toEqual([]);
     present = true;
     await expect(read()).rejects.toThrow(String(missingStatus));

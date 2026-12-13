@@ -34,8 +34,8 @@ async function openReports(page: Page) {
 }
 
 async function createSource(page: Page) {
-  const device = 'Источник данных панели';
-  const tag = 'Уровень воды';
+  const device = 'Устройство';
+  const tag = 'Тег 1';
   await openDeviceTree(page);
   const row = await ensureVirtualDevice(page, device);
   const deviceId = (await row.getAttribute('node_id'))!;
@@ -84,7 +84,7 @@ async function openPanel(page: Page, panel: { id: string }) {
 
 async function createDataObject(page: Page, kind: 'table' | 'report') {
   const source = await createSource(page);
-  const name = kind === 'table' ? 'Показания резервуара' : 'Отчёт по резервуару';
+  const name = kind === 'table' ? 'Таблица' : 'Отчёт';
   if (kind === 'table') await openViewList(page, 'Таблицы тегов');
   else await openReports(page);
   await expect(viewRow(page, name)).toHaveCount(0);
@@ -120,7 +120,7 @@ for (const [kind, caseId] of [['table', '0141'], ['report', '0142']] as const) {
     await prepare(page, browser, onCleanup, info);
     const source = await createDataObject(page, kind);
     const { name, id } = source;
-    const panel = await createPanel(page, 'Панель показаний резервуара', editor => addLinkerObject(editor, kind === 'table' ? 'таблицу тегов' : 'отчет', name));
+    const panel = await createPanel(page, 'Компоновщик', editor => addLinkerObject(editor, kind === 'table' ? 'таблицу тегов' : 'отчет', name));
     expect(panel.source).toContain(`${kind === 'table' ? 'table-tags' : 'report'}-path="${name}"`);
     const nested = page.waitForResponse(r => new URL(r.url()).pathname === `/open_linker_${kind === 'table' ? 'table_tags' : 'report'}/${id}/`);
     const layout = await openPanel(page, panel);
@@ -153,7 +153,7 @@ test('События фильтруются по своему тегу, авар
   test.setTimeout(150_000);
   await prepare(page, browser, onCleanup, info);
   const source = await createSource(page);
-  const control = await ensureVirtualTag(page, { id: 2, name: 'Давление', type: 'Float' });
+  const control = await ensureVirtualTag(page, { id: 2, name: 'Тег 2', type: 'Float' });
   const controlId = (await control.getAttribute('rec_id'))!;
   for (const id of [source.tagId, controlId]) {
     await page.locator(`#table_option tr[rec_id="${id}"] td.edit`).click();
@@ -167,9 +167,9 @@ test('События фильтруются по своему тегу, авар
     await expect(page.locator('#form_edit_tag:visible #edit_to_event')).toBeChecked();
     await page.locator('#form_edit_tag:visible #form_cancel').click();
   }
-  await setTagValue(page, 'Давление', 11);
+  await setTagValue(page, 'Тег 2', 11);
   await setTagValue(page, source.tag, 24);
-  const alarmName = 'Повышение уровня в панели';
+  const alarmName = 'Авария';
   await openDeviceTree(page);
   await expect(page.locator('.devices_tree_title').and(page.getByText(alarmName, { exact: true }))).toHaveCount(0);
   await openDeviceTags(page, source.device);
@@ -177,7 +177,7 @@ test('События фильтруются по своему тегу, авар
   await ensureTagAlarm(page, alarmName);
   await ensureAlarmThreshold(page, alarmName, 'more', '100');
   await page.locator('#form_edit_alarms_from_tag #form_cancel').click();
-  const panel = await createPanel(page, 'События и аварии резервуара', async editor => {
+  const panel = await createPanel(page, 'Компоновщик', async editor => {
     await editor.locator('#panel_top [title="Добавить события"]').click();
     const form = editor.locator('#form_edit_events:visible');
     await form.locator('#event_type').selectOption('5');
@@ -237,7 +237,7 @@ async function openObjects(page: Page, kind: ObjectKind) {
 
 async function createObject(page: Page, kind: ObjectKind) {
   if (kind === 'report' || kind === 'table_tags') return createDataObject(page, kind === 'report' ? 'report' : 'table');
-  const name = kind === 'mnemonic' ? 'Схема состояния панели' : kind === 'main_trend' ? 'График состояния панели' : kind === 'camera' ? 'Камера резервуара' : 'Карта резервуара';
+  const name = kind === 'mnemonic' ? 'Схема' : kind === 'main_trend' ? 'Тренд' : kind === 'camera' ? 'Камера' : 'Карта';
   if (kind === 'mnemonic') {
     const row = await ensureMnemonic(page, name);
     return { name, id: (await row.getAttribute('rec_id'))! };
@@ -269,7 +269,7 @@ for (const [index, kind] of (Object.keys(objects) as ObjectKind[]).entries()) {
     await prepare(page, browser, onCleanup, info);
     const source = await createObject(page, kind);
     const definition = objects[kind];
-    const panel = await createPanel(page, 'Панель доступа к источнику', editor => addLinkerObject(editor, definition.insert, source.name));
+    const panel = await createPanel(page, 'Компоновщик', editor => addLinkerObject(editor, definition.insert, source.name));
     expect(panel.source).toContain(`${definition.attribute}-path="${source.name}"`);
     await setObjectAccess(page, viewRow(page, panel.name), 'linker', 'user', true);
     await ensureMenuLink(page, panel.name);

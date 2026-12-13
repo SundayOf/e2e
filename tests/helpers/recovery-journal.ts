@@ -3,15 +3,15 @@ import { existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, writ
 import { join } from 'node:path';
 
 export const resourceKinds = ['device', 'device_group', 'tag', 'alarm', 'mnemonic', 'main_trend', 'menu_item',
-  'file_item', 'linker', 'map', 'map_object', 'camera', 'table_tags', 'table_tag', 'section_trend', 'trend',
-  'report', 'report_tag', 'planner', 'link_tag_value', 'options_font', 'mark_tag', 'project', 'user', 'group_users'] as const;
+  'file_item', 'linker', 'map', 'map_object', 'map_point', 'camera', 'table_tags', 'table_tag', 'section_trend', 'trend',
+  'report', 'report_tag', 'report_created', 'template', 'planner', 'link_tag_value', 'options_font', 'mark_tag', 'project', 'user', 'group_users', 'alarms_critical_options'] as const;
 export type ResourceKind = typeof resourceKinds[number];
 export type ResourceMetadata = { name?: string; parent?: string; projectId?: string; tagId?: string; objectId?: string; sectionId?: string };
 type Pending = ResourceMetadata & { token: string; kind: ResourceKind; before: string[] };
 export type RecoveryResource = ResourceMetadata & { kind: ResourceKind; id: string; nodeId?: string };
 type State = { pending: Pending[]; resources: RecoveryResource[] };
 const uuid = /^[a-f\d]{32}$/i;
-const numericKinds = new Set<ResourceKind>(['table_tag', 'report_tag', 'section_trend', 'trend', 'mark_tag']);
+const numericKinds = new Set<ResourceKind>(['table_tag', 'report_tag', 'section_trend', 'trend', 'mark_tag', 'alarms_critical_options']);
 const metadataKeys = new Set(['name', 'parent', 'projectId', 'tagId', 'objectId', 'sectionId']);
 
 function validId(kind: ResourceKind, id: unknown): id is string {

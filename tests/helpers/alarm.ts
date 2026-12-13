@@ -5,22 +5,23 @@ import {
   openDeviceTree, setTagValue, openTagAlarms, ensureTagAlarm, ensureAlarmThreshold,
 } from './scada';
 
-export const alarmDevice = 'Контроль уровня';
-export const alarmTag = 'Уровень бака';
-export const alarmName = 'Высокий уровень бака';
+export const alarmDevice = 'Устройство';
+export const alarmTag = 'Тег';
+export const alarmName = 'Авария';
 
 export async function prepareThresholdAlarm(page: Page) {
   await prepareAlarmTag(page);
   await setTagValue(page, alarmTag, 0);
   await openTagAlarms(page, alarmTag);
-  await ensureTagAlarm(page, alarmName);
+  const configured = await ensureTagAlarm(page, alarmName);
+  const alarmId = (await configured.getAttribute('rec_id'))!;
   await page.locator('#table_edit_alarms tr').filter({ hasText: alarmName }).locator('td.edit').last().click();
   const form = page.locator('#form_edit_alarm');
   await expect(form.locator('#enable_check')).toBeChecked();
   await form.locator('#form_cancel').click();
   await ensureAlarmThreshold(page, alarmName, 'more', '100');
   await page.locator('#form_edit_alarms_from_tag #form_cancel').click();
-  return page.locator('#table_alarms tr[stamp]').filter({ hasText: alarmName });
+  return page.locator(`#table_alarms tr[id="${alarmId}"][stamp]`);
 }
 
 export async function alarmEventIds(page: Page) {

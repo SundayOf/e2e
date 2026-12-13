@@ -5,10 +5,61 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { RecoveryJournal } from '../tests/helpers/recovery-journal.ts';
-import { creation, resourceMetadata } from '../tests/helpers/recovery-resources.ts';
+import { cleanupOrder, creation, resourceList, resourceMetadata, resourceSelector, resourceContainer } from '../tests/helpers/recovery-resources.ts';
 
 const scope = { baseURL: 'http://localhost:8080', project: 'autotest', admin: 'operator' };
 const id = '1'.repeat(32);
+
+test('Owned alarm styles retain their IDs and follow alarms in cleanup', t => {
+  const journal = new RecoveryJournal(fixture(t), scope);
+  const kind = 'alarms_critical_options';
+  assert.equal(creation('/save_alarms_critical_options/0/', {}), kind);
+  assert.equal(creation('/save_alarms_critical_options/12/', {}), undefined);
+  assert.equal(resourceList({ kind }), '/list_alarms_critical_options/');
+  assert.equal(resourceSelector({ kind }), '#table_edit_critical_options tr[rec_id]');
+  assert.equal(resourceContainer(kind), '#table_edit_critical_options');
+  journal.confirm(journal.begin(kind, ['11'], { name: 'Стиль' }), '12');
+  assert.equal(journal.read().resources[0].id, '12');
+  assert.throws(() => journal.confirm(journal.begin(kind, ['13'], {}), '13'), /existing/i);
+  journal.cancel(journal.read().pending[0].token);
+  assert.ok(cleanupOrder.indexOf(kind) > cleanupOrder.indexOf('alarm'));
+});
+
+test('Report templates retain their ID and are removed after dependent reports', t => {
+  const journal = new RecoveryJournal(fixture(t), scope);
+  assert.equal(creation('/save_template//', { name: 'Шаблон' }), 'template');
+  assert.equal(creation(`/save_template/${id}/`, { name: 'Шаблон 2' }), undefined);
+  assert.equal(resourceList({ kind: 'template' }), '/edit_templates/');
+  journal.confirm(journal.begin('template', [], { name: 'Шаблон' }), id);
+  assert.equal(journal.read().resources[0].id, id);
+  assert.ok(cleanupOrder.indexOf('template') > cleanupOrder.indexOf('report'));
+});
+
+test('Excel files retain ownership and precede their report in cleanup', t => {
+  const directory = fixture(t);
+  const journal = new RecoveryJournal(directory, scope);
+  assert.equal(creation('/create_report/' + id + '/', { default_type_out: '2' }), undefined);
+  assert.equal(creation('/create_report/' + id + '/', { default_type_out: '1' }), undefined);
+  assert.equal(resourceList({ kind: 'report_created' }), '/reports_created/');
+  journal.confirm(journal.begin('report_created', [], { parent: id }), '2'.repeat(32));
+  assert.equal(new RecoveryJournal(directory, scope).read().resources.length, 1);
+  assert.ok(cleanupOrder.indexOf('report_created') >= 0);
+  assert.ok(cleanupOrder.indexOf('report_created') < cleanupOrder.indexOf('report'));
+});
+
+test('Owned map places survive reopening and are removed before their map', t => {
+  const directory = fixture(t);
+  const journal = new RecoveryJournal(directory, scope);
+  const point = '2'.repeat(32);
+  const metadata = resourceMetadata('map_point', new URL('http://localhost:8080/save_map_point//'), { map_id: id, name: 'Служебный двор' });
+  assert.equal(creation('/save_map_point//', {}), 'map_point');
+  assert.equal(resourceList({ kind: 'map_point', ...metadata }), `/edit_map_points/${id}/`);
+  journal.confirm(journal.begin('map_point', [], metadata), point);
+  assert.deepEqual(new RecoveryJournal(directory, scope).read().resources, [{ kind: 'map_point', id: point, parent: id, name: 'Служебный двор' }]);
+  assert.ok(cleanupOrder.indexOf('map_point') >= 0);
+  assert.ok(cleanupOrder.indexOf('map_point') < cleanupOrder.indexOf('map'));
+  assert.throws(() => journal.confirm(journal.begin('map_point', [point], metadata), point), /existing/i);
+});
 
 function fixture(t) {
   const directory = mkdtempSync(join(tmpdir(), 'e2e-recovery-'));

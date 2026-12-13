@@ -7,7 +7,7 @@ export async function resourceRows(context: BrowserContext, origin: string, reso
   if (resource.projectId) url.searchParams.set('project_id', resource.projectId);
   const response = await context.request.get(url.href, { maxRedirects: 0 });
   if ([403, 404].includes(response.status()) && resource.parent) {
-    const parents: Partial<Record<ResourceKind, ResourceKind>> = { tag: 'device', map_object: 'map',
+    const parents: Partial<Record<ResourceKind, ResourceKind>> = { tag: 'device', map_object: 'map', map_point: 'map',
       report_tag: 'report', table_tag: 'table_tags', section_trend: 'main_trend', trend: 'main_trend' };
     const kind = parents[resource.kind];
     if (kind) {
@@ -46,7 +46,11 @@ export async function captureResources(context: BrowserContext, origin: string, 
     if (url.origin !== new URL(origin).origin) return route.fallback();
     if (url.pathname.startsWith('/delete_')) {
       const affected = journal.read().resources.filter(item => kinds.includes(item.kind) &&
-        (url.pathname === `/delete_${item.kind}/` || ['device', 'device_group', 'alarm'].includes(item.kind) && url.pathname === '/delete_device/'));
+        (url.pathname === `/delete_${item.kind}/` ||
+          item.kind === 'report_created' && url.pathname === '/delete_reports_created/' ||
+          item.kind === 'template' && url.pathname === `/delete_template/${item.id}/` ||
+          ['map_object', 'map_point'].includes(item.kind) && url.pathname === `/delete_${item.kind}/${item.parent}/` ||
+          ['device', 'device_group', 'alarm'].includes(item.kind) && url.pathname === '/delete_device/'));
       if (!affected.length) return route.fallback();
       try {
         const response = await route.fetch({ maxRedirects: 0 });

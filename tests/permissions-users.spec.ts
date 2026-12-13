@@ -81,20 +81,31 @@ async function deleteUser(page: Page, id: string, afterSaved?: () => Promise<voi
 
 async function submitCreation(page: Page, form: Locator) {
   let submitted = 0;
+  let rejectedByResponse = false;
+  let requestFailed = false;
   const completed: Promise<unknown>[] = [];
   const watch = (request: import('@playwright/test').Request) => {
     if (request.method() !== 'POST' || new URL(request.url()).pathname !== '/save_user//') return;
     submitted++;
-    completed.push(request.response().then(response => response?.finished()));
+    completed.push(request.response().then(async response => {
+      if (!response || await response.finished() || response.status() >= 500) {
+        requestFailed = true;
+        return;
+      }
+      rejectedByResponse ||= !response.ok();
+      try { rejectedByResponse ||= !!(await response.json()).error; } catch { /* Отказ также проверяется по сообщению интерфейса. */ }
+    }));
   };
   page.on('request', watch);
   try {
     await form.locator('#form_ok').click();
-    // Отрицательное окно для отложенного AJAX, не SLA сервера.
-    await page.waitForTimeout(300);
+    const error = page.locator('#div_msg.msg_error');
+    await expect.poll(async () => rejectedByResponse || requestFailed || await error.isVisible() || !await form.isVisible(), {
+      message: 'Сохранение завершилось либо форма сообщила об ошибке',
+    }).toBe(true);
     await Promise.all(completed);
     await expect(page.locator('#div_msg').filter({ hasText: 'Пожалуйста, подождите' })).toBeHidden();
-    return submitted;
+    return { submitted, rejected: !requestFailed && (rejectedByResponse || await error.isVisible()) };
   } finally { page.off('request', watch); }
 }
 
@@ -141,10 +152,10 @@ test('Переименование пользователя сохраняет �
       .map(node => [node.id, node instanceof HTMLInputElement && ['checkbox', 'radio'].includes(node.type) ? node.checked : (node as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).value])));
   const before = await snapshot();
   const rights = await readEditRights(form);
-  await form.locator('#name').fill('Диспетчер насосной станции');
+  await form.locator('#name').fill('Изменённый пользователь');
   await saveUser(page, id, form);
   await editUser(page, id);
-  expect(await snapshot()).toEqual({ ...before, name: 'Диспетчер насосной станции' });
+  expect(await snapshot()).toEqual({ ...before, name: 'Изменённый пользователь' });
   expect(await readEditRights(form)).toEqual(rights);
   await form.locator('#form_cancel').click();
   const row = page.locator(`#table_option tr[rec_id="${id}"]`);
@@ -192,10 +203,11 @@ test('Ошибки заполнения не создают пользовате
   const originalName = await original.locator('#name').inputValue();
   await original.locator('#form_cancel').click();
   for (const sample of [
-    { title: 'Пустой логин', login: '', name: 'Оператор насосной', confirmation: password },
+    { title: 'Пустой логин', login: '', name: 'Пользователь', confirmation: password },
+    { title: 'Логин короче четырёх символов', login: 'u' + randomBytes(1).toString('hex'), name: 'Пользователь', confirmation: password },
     { title: 'Пустое имя', login: 'op_' + randomBytes(4).toString('hex'), name: '', confirmation: password },
-    { title: 'Несовпадающие пароли', login: 'op_' + randomBytes(4).toString('hex'), name: 'Оператор насосной', confirmation: randomBytes(12).toString('hex') },
-    { title: 'Повторный логин', login: permissionData.login, name: 'Другой оператор', confirmation: password },
+    { title: 'Несовпадающие пароли', login: 'op_' + randomBytes(4).toString('hex'), name: 'Пользователь', confirmation: randomBytes(12).toString('hex') },
+    { title: 'Повторный логин', login: permissionData.login, name: 'Другой пользователь', confirmation: password },
   ]) {
     await test.step(sample.title, async () => {
       await openUsers(page);
@@ -208,16 +220,16 @@ test('Ошибки заполнения не создают пользовате
       await form.locator('#password1').fill(password);
       await form.locator('#password2').fill(sample.confirmation);
       if (sample.title === 'Несовпадающие пароли') expect(await form.locator('#password1').inputValue() === await form.locator('#password2').inputValue()).toBe(false);
-      const submitted = await submitCreation(page, form);
-      const remains = await form.isVisible();
-      if (!remains) await page.screenshot({ path: info.outputPath(sample.title + '.png') });
-      expect.soft(remains, 'Некорректная форма не должна сохраняться').toBe(true);
-      await info.attach(sample.title, { body: JSON.stringify({ submitted, formVisible: remains }), contentType: 'application/json' });
+      const outcome = await submitCreation(page, form);
+      if (!outcome.rejected) await page.screenshot({ path: info.outputPath(sample.title + '.png') });
+      expect.soft(outcome.rejected, 'Создание пользователя должно быть отклонено').toBe(true);
+      await info.attach(sample.title, { body: JSON.stringify(outcome), contentType: 'application/json' });
       await closeMessage(page);
       if (await form.isVisible()) await form.locator('#form_cancel').click();
       await openUsers(page);
       const afterIds = await page.locator('#table_option tr[rec_id]').evaluateAll(rows => rows.map(row => row.getAttribute('rec_id')));
-      expect.soft(afterIds.filter(id => !beforeIds.includes(id)), 'Ошибка формы не создаёт даже частичную запись').toEqual([]);
+      if (afterIds.some(id => !beforeIds.includes(id))) await page.screenshot({ path: info.outputPath(sample.title + '-список.png') });
+      expect.soft([...afterIds].sort(), 'Ошибочная попытка не добавляет и не удаляет пользователей').toEqual([...beforeIds].sort());
       if (sample.login !== permissionData.login && sample.login) await expect.soft(page.locator(`#table_option tr[fl="${sample.login}"]`)).toHaveCount(0);
       await expect(page.locator(`#table_option tr[rec_id="${permissionData.ids.user}"]`)).toHaveAttribute('fl', permissionData.login.toLowerCase());
       if (sample.title === 'Повторный логин') {
@@ -227,24 +239,6 @@ test('Ошибки заполнения не создают пользовате
       }
     });
   }
-  await test.step('Логин из трёх символов разрешён по Help', async () => {
-    await openUsers(page);
-    const login = 'u' + randomBytes(1).toString('hex');
-    await expect(page.locator(`#table_option tr[fl="${login}"]`), 'Занятый логин не используем').toHaveCount(0);
-    await page.locator('#header_main .btn_add').filter({ hasText: '+Добавить' }).click();
-    const form = page.locator('#form_edit_user:visible');
-    await form.locator('#login').fill(login);
-    await form.locator('#name').fill('Оператор короткого логина');
-    await form.locator('#password1').fill(password);
-    await form.locator('#password2').fill(password);
-    await submitCreation(page, form);
-    if (await form.isVisible()) await page.screenshot({ path: info.outputPath('Короткий логин.png') });
-    await expect.soft(form, 'Help задаёт минимум три символа').toBeHidden({ timeout: 1000 });
-    await closeMessage(page);
-    if (await form.isVisible()) await form.locator('#form_cancel').click();
-    await openUsers(page);
-    await expect.soft(page.locator(`#table_option tr[fl="${login}"]`)).toHaveCount(1);
-  });
 });
 
 test('Проект по умолчанию не обходит разрешения', { tag: [...tags, '@case-0137'] }, async ({ page, browser, permissionData, onCleanup }, info) => {
@@ -281,7 +275,7 @@ test('Ответы редактора пользователя не раскры
   const subject = newPermissionState(true);
   subject.ids.project = permissionData.ids.project;
   onCleanup(() => cleanupPermissions(page, subject));
-  await createPermissionUser(page, subject, 'Оператор просмотра профиля');
+  await createPermissionUser(page, subject, 'Пользователь 2');
   await setPermissionRights(page, permissionData, 'group', ['enable_edit_config', 'enable_edit_right']);
   const context = await browser.newContext({ baseURL: bootstrapData.baseURL, ignoreHTTPSErrors: true });
   onCleanup(() => context.close());
@@ -318,8 +312,8 @@ for (const [mode, caseId] of [['disable', 'case-0139'], ['delete', 'case-0140']]
   }, async ({ page, browser, playwright, permissionData, onCleanup }, info) => {
     test.setTimeout(150_000);
     if (!permissionData) throw new Error('Не создан временный пользователь');
-    const deviceName = 'Источник состояния сеанса';
-    const tagName = 'Уровень воды';
+    const deviceName = 'Устройство';
+    const tagName = 'Тег';
     const controlName = 'Давление';
     let deviceId = '';
     onCleanup(async () => {

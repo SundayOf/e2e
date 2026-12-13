@@ -8,9 +8,9 @@ test.use({ actionTimeout: 10_000, recoveryKinds: ['linker', 'mnemonic'] });
 
 test('Компоновщик после удаления исходной схемы', { tag: ['@layout', '@lay07', '@base', '@case-0026'] }, async ({ page, context, onCleanup }, testInfo) => {
   test.setTimeout(60_000);
-  const removed = { name: 'Обзор резервуара', caption: 'Схема резервуара', id: '', textId: '' };
-  const remaining = { name: 'Состояние насоса', caption: 'Насос готов', id: '', textId: '' };
-  const panel = { name: 'Панель резервуара', id: '' };
+  const removed = { name: 'Схема 1', caption: 'Текст 1', id: '', textId: '' };
+  const remaining = { name: 'Схема 2', caption: 'Текст 2', id: '', textId: '' };
+  const panel = { name: 'Компоновщик', id: '' };
   const knownIds = new Set<string>();
   const claimId = (value: unknown) => {
     if (typeof value !== 'string' || !/^[a-f\d]{32}$/i.test(value)) throw new Error('Сервер не вернул ID созданного объекта');
@@ -167,11 +167,11 @@ test('Компоновщик после удаления исходной схе
     await editor.locator('label[for="element_box_tab"]').click();
     const caption = editor.locator('#table_option input[num_elem="14"]');
     await expect(caption).toHaveValue(remaining.caption);
-    await caption.fill('Насос работает');
+    await caption.fill('Новый текст');
     await caption.press('Tab');
     await saveMnemonicEditor(editor);
     await editor.reload();
-    await expect(editor.locator(`#my_svg text[id="${remaining.textId}"]`)).toHaveText('Насос работает');
+    await expect(editor.locator(`#my_svg text[id="${remaining.textId}"]`)).toHaveText('Новый текст');
     await editor.close();
   });
 
@@ -183,7 +183,7 @@ test('Компоновщик после удаления исходной схе
     await expect(errorFrame.locator(`#my_svg text[id="${removed.textId}"]`)).toHaveCount(0);
     const control = layout.frameLocator(`[mnemonic-id="${remaining.id}"] iframe`).locator(`#my_svg text[id="${remaining.textId}"]`);
     await expect(control).toBeVisible();
-    await expect(control).toHaveText('Насос работает');
+    await expect(control).toHaveText('Новый текст');
     const response = await missing;
     await testInfo.attach('Ответ удалённого источника', {
       body: JSON.stringify({ sourceId: deletedId, status: response.status(), remainingId: remaining.id, layoutId: panel.id }),

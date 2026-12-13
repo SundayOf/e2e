@@ -103,11 +103,13 @@ test('Управление баком по руководству', { tag: ['@gu
         const seen = await page.locator('#table_events tr[event_id]').evaluateAll(rows =>
           rows.map(row => row.getAttribute('event_id') || ''));
         await setTagValue(page, 'TankLevel', value);
-        await expect(page.locator('#table_alarms tr[status="1"]').filter({ hasText: name })).toBeVisible();
-        await expectNewAlarmEvent(page, seen, name, `Сработала авария. v=${value}`, 'ev_alert');
+        const active = page.locator('#table_alarms tr[status="1"]').filter({ hasText: name });
+        await expect(active).toBeVisible();
+        const alarmId = (await active.getAttribute('id'))!;
+        await expectNewAlarmEvent(page, seen, alarmId, `Сработала авария. v=${value}`, 'ev_alert');
         await setTagValue(page, 'TankLevel', 0);
         await expect(page.locator('#table_alarms tr[status="1"]').filter({ hasText: name })).toHaveCount(0);
-        await expectNewAlarmEvent(page, seen, name, 'Авария устранена. v=0', 'ev_check');
+        await expectNewAlarmEvent(page, seen, alarmId, 'Авария устранена. v=0', 'ev_check');
       }
     } finally {
       await setTagValue(page, 'TankLevel', 0);

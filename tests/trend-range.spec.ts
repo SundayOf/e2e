@@ -20,8 +20,8 @@ test.use({ timezoneId: 'UTC', recoveryKinds: ['device', 'tag', 'main_trend', 'se
 
 test('Выбор периода и масштаба тренда', { tag: ['@trend', '@trn06', '@f12', '@base', '@case-0091'] }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
-  const name = 'Период и шкала тренда';
-  const device = `${name}Device`;
+  const name = 'Тренд';
+  const device = 'Устройство';
   await signIn(page);
   await ensureProject(page, projectName);
   await openProject(page, projectName);
@@ -47,13 +47,13 @@ test('Выбор периода и масштаба тренда', { tag: ['@tre
   });
   await prepareOperatorTrend(page, name);
   await openTrendConfig(page, name);
-  const series = page.locator('#panel_main2 tr[rec_id]').filter({ hasText: `${device}//Level` });
+  const series = page.locator('#panel_main2 tr[rec_id]').filter({ hasText: `${device}//Тег` });
   await expect(series).toHaveCount(1);
   const seriesId = await series.getAttribute('rec_id');
   expect(seriesId).toBeTruthy();
   await openDeviceTree(page);
   await openDeviceTags(page, device);
-  const source = page.locator('#table_option tr[rec_id]').filter({ has: page.getByRole('cell', { name: 'Level', exact: true }) });
+  const source = page.locator('#table_option tr[rec_id]').filter({ has: page.getByRole('cell', { name: 'Тег', exact: true }) });
   const sourceId = await source.getAttribute('rec_id');
   expect(sourceId).toBeTruthy();
   await source.locator('td.edit').click();
@@ -93,7 +93,7 @@ test('Выбор периода и масштаба тренда', { tag: ['@tre
   const points: Point[] = [];
   for (const value of [2, 9]) {
     await test.step(`Записать ${value} в архив`, async () => {
-      await setTagValue(page, 'Level', value);
+      await setTagValue(page, 'Тег', value);
       let point: Point | undefined;
       // shortcut: 15 с — бюджет фоновой регистрации на стенде, не SLA продукта.
       await expect.poll(async () => {

@@ -11,7 +11,7 @@ test('Доступ к файлу через пользователя и груп
 }, async ({ page, permissionData, onCleanup }) => {
   test.setTimeout(180_000);
   if (!permissionData) throw new Error('Не создан временный пользователь');
-  const filename = 'Проверка доступа.txt';
+  const filename = 'Файл.txt';
   let file = '';
   onCleanup(async () => {
     if (!file) return;

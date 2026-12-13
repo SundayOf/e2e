@@ -39,8 +39,9 @@ async function remove(context: BrowserContext, resource: RecoveryResource) {
       delete_triggers: 0, delete_triggers_tags: 0, delete_linkers: 0, delete_cameras: 0 };
   }
   if (resource.kind === 'tag') body = { ids: [id], device_id: resource.parent, delete_alarms_tags: 0, delete_links_tags: 0 };
-  if (resource.kind === 'map_object') path += `${resource.parent}/`;
-  if (['report_tag', 'section_trend', 'trend'].includes(resource.kind)) { path += `${id}/`; method = 'GET'; }
+  if (resource.kind === 'map_object' || resource.kind === 'map_point') path += `${resource.parent}/`;
+  if (['report_tag', 'section_trend', 'trend', 'template'].includes(resource.kind)) { path += `${id}/`; method = 'GET'; }
+  if (resource.kind === 'report_created') path = '/delete_reports_created/';
   const url = new URL(path, bootstrapData.baseURL);
   if (resource.projectId) url.searchParams.set('project_id', resource.projectId);
   if (resource.kind === 'table_tag') url.searchParams.set('table_id', resource.parent!);

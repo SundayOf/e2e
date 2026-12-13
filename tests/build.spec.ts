@@ -42,9 +42,9 @@ test('Просмотр пользователей онлайн', { tag: ['@acces
 
 test('Отображение тега в таблице', { tag: ['@tags', '@tagtable', '@base', '@case-0010'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
-  const deviceName = 'TagTableDevice';
+  const deviceName = 'Устройство';
   const title = 'Таблицы тегов';
-  const name = 'TagTableTest';
+  const name = 'Таблица';
   const form = page.locator('#form_edit_table_tags');
   onCleanup(async () => {
     if (await page.locator('#form_edit_table_tag').isVisible()) await page.locator('#form_edit_table_tag #form_cancel').click();
@@ -59,7 +59,7 @@ test('Отображение тега в таблице', { tag: ['@tags', '@tag
   await openDeviceTree(page);
   await ensureVirtualDevice(page, deviceName);
   await openDeviceTags(page, deviceName);
-  await ensureVirtualTag(page, { id: 2, name: 'Level', type: 'Float' });
+  await ensureVirtualTag(page, { id: 2, name: 'Тег', type: 'Float' });
 
   await openViewList(page, title);
   await page.locator('#header_main .btn_add[onclick="os.tags.table.edit(\'-\')"]').click();
@@ -72,14 +72,14 @@ test('Отображение тега в таблице', { tag: ['@tags', '@tag
   await expect(page.locator('#header_main > div:first-child')).toContainText(`Теги для таблицы «${name}»`);
   await page.locator('#header_main .btn_add[onclick="os.tags.table.tags.edit(\'\')"]').click();
   const tagForm = page.locator('#form_edit_table_tag');
-  await tagForm.locator('#name_table_tag').fill('Level');
-  await chooseTag(page, tagForm.locator('.select_tag_tree'), deviceName, 'Level');
+  await tagForm.locator('#name_table_tag').fill('Тег');
+  await chooseTag(page, tagForm.locator('.select_tag_tree'), deviceName, 'Тег');
   await tagForm.locator('#form_ok').click();
-  await expect(page.locator('#table_option tr[rec_id]').filter({ hasText: `${deviceName}//Level` })).toBeVisible();
+  await expect(page.locator('#table_option tr[rec_id]').filter({ hasText: `${deviceName}//Тег` })).toBeVisible();
 
   await openViewList(page, title);
   await viewRow(page, name).locator('td.tag2').click();
-  await expect(page.locator('#table_option tr[rec_id]').filter({ hasText: `${deviceName}//Level` })).toBeVisible();
+  await expect(page.locator('#table_option tr[rec_id]').filter({ hasText: `${deviceName}//Тег` })).toBeVisible();
   await openViewList(page, title);
   await deleteViewRow(page, name, 'Удалить таблицу(ы)?');
   await openViewList(page, title);
@@ -88,17 +88,17 @@ test('Отображение тега в таблице', { tag: ['@tags', '@tag
 
 test('Запись значения по триггеру', { tag: ['@trigger', '@base', '@case-0011'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
-  const deviceName = 'Датчик триггера';
-  const triggerName = 'Запись уровня';
+  const deviceName = 'Устройство';
+  const triggerName = 'Триггер';
   onCleanup(async () => {
     await cleanupTrigger(page, deviceName, triggerName);
   });
   await prepareTrigger(page, deviceName, triggerName);
   const dest = await openTriggerTags(page, deviceName);
   await expectTagValueUnchanged(dest, '0', async () => {
-    await setTagValue(page, 'Source', -1);
-    await setTagValue(page, 'Source', 0);
+    await setTagValue(page, 'Вход', -1);
+    await setTagValue(page, 'Вход', 0);
   });
-  await setTagValue(page, 'Source', 1);
+  await setTagValue(page, 'Вход', 1);
   await expect(dest).toHaveText('1');
 });

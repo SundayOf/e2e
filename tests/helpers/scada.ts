@@ -371,11 +371,12 @@ export async function ensureAlarmThreshold(page: Page, name: string, operator: s
   }
 }
 
-export async function expectNewAlarmEvent(page: Page, seen: string[], name: string, detail: string, cellClass: 'ev_alert' | 'ev_check') {
-  await expect.poll(() => page.locator('#table_events tr[event_id]').evaluateAll((rows, expected) =>
+export async function expectNewAlarmEvent(page: Page, seen: string[], alarmId: string, detail: string, cellClass: 'ev_alert' | 'ev_check') {
+  expect(alarmId, 'У события проверяется ID своей аварии').toMatch(/^[a-f\d]{32}$/i);
+  await expect.poll(() => page.locator(`#table_events tr[event_id][alarm_id="${alarmId}"]`).evaluateAll((rows, expected) =>
     rows.some(row => !expected.seen.includes(row.getAttribute('event_id') || '') &&
-      !!row.querySelector(`td.${expected.cellClass}`) && row.textContent?.includes(expected.name) &&
-      row.textContent?.includes(expected.detail)), { seen, name, detail, cellClass })).toBe(true);
+      !!row.querySelector(`td.${expected.cellClass}`) &&
+      row.textContent?.includes(expected.detail)), { seen, detail, cellClass })).toBe(true);
 }
 
 export async function openTrendList(page: Page) {

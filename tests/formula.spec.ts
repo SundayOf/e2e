@@ -8,7 +8,7 @@ test.use({ recoveryKinds: ['device', 'tag'] });
 
 test('Пересчёт формулы при изменении тега', { tag: ['@tags', '@formula', '@fx02', '@base', '@case-0022'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
-  const device = 'Расчёт формулы';
+  const device = 'Устройство';
   const result = page.locator('#table_option tr').filter({ hasText: 'Результат' }).locator('td[id^="v"]');
   let resultCreated = false;
 
@@ -61,7 +61,7 @@ test('Пересчёт формулы при изменении тега', { tag
 
 test('Остановка расчёта после удаления формулы', { tag: ['@tags', '@formula', '@fx04', '@base', '@case-0023'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(60_000);
-  const device = 'Отключение формулы';
+  const device = 'Устройство';
   const result = page.locator('#table_option tr').filter({ hasText: 'Результат' }).locator('td[id^="v"]');
   let resultCreated = false;
   let deviceId = '';
@@ -127,7 +127,7 @@ test('Остановка расчёта после удаления формул
 
 test('Ошибка в формуле и её исправление', { tag: ['@tags', '@formula', '@fx05', '@base', '@case-0024'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
-  const device = 'Исправление формулы';
+  const device = 'Устройство';
   const result = page.locator('#table_option tr').filter({ hasText: 'Результат' }).locator('td[id^="v"]');
   const control = page.locator('#table_option tr').filter({ hasText: 'Контроль' }).locator('td[id^="v"]');
   const form = page.locator('#form_edit_tag');
@@ -235,7 +235,7 @@ test('Ошибка в формуле и её исправление', { tag: ['@
 
 test('Связь формулы с переименованным и удалённым тегом', { tag: ['@tags', '@formula', '@fx07', '@base', '@case-0025'] }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
-  const device = 'Привязка формулы';
+  const device = 'Устройство';
   const result = page.locator('#table_option tr').filter({ hasText: 'Результат' }).locator('td[id^="v"]');
   const control = page.locator('#table_option tr').filter({ hasText: 'Контроль' }).locator('td[id^="v"]');
   const form = page.locator('#form_edit_tag');

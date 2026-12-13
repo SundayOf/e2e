@@ -13,11 +13,11 @@ type FilterWindow = Window & { os: { vars: { keyup: { timer: number | false } } 
 
 test('Выбор одноимённых тегов из разных веток', { tag: ['@tags', '@tag07', '@base', '@case-0075'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
-  const device = 'Иерархия тегов';
-  const tableName = 'Таблица выбора тега';
-  const menu = 'Выбор вложенного тега';
-  const rowName = 'Выбранный уровень';
-  const paths = ['Этаж 1/Бак/Уровень', 'Этаж 2/Бак/Уровень'];
+  const device = 'Устройство';
+  const tableName = 'Таблица';
+  const menu = 'Ссылка';
+  const rowName = 'Тег';
+  const paths = ['Группа 1/Группа/Тег', 'Группа 2/Группа/Тег'];
   const form = page.locator('#form_edit_table_tag');
 
   await signIn(page);

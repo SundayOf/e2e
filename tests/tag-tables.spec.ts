@@ -53,8 +53,8 @@ async function closeTableForms(page: Page) {
 
 test('Обновление значений в открытой таблице тегов', { tag: ['@tags', '@tagtable', '@tbl05', '@base', '@case-0080'] }, async ({ page, context, onCleanup }) => {
   test.setTimeout(120_000);
-  const device = 'Данные таблицы';
-  const name = 'Таблица текущих значений';
+  const device = 'Устройство';
+  const name = 'Таблица';
   const menu = 'Текущие значения тест';
   let operator: Page | undefined;
 
@@ -118,8 +118,8 @@ test('Обновление значений в открытой таблице �
 
 test('Замена тега в строке таблицы', { tag: ['@tags', '@tagtable', '@tbl03', '@base', '@case-0081'] }, async ({ page, context, onCleanup }) => {
   test.setTimeout(120_000);
-  const device = 'Источники таблицы';
-  const name = 'Таблица замены источника';
+  const device = 'Устройство';
+  const name = 'Таблица';
   const menu = 'Замена источника тест';
   const form = page.locator('#form_edit_table_tag');
   let operator: Page | undefined;
@@ -213,8 +213,8 @@ test('Замена тега в строке таблицы', { tag: ['@tags', '@
 
 test('Удаление одной строки из таблицы тегов', { tag: ['@tags', '@tagtable', '@tbl04', '@base', '@case-0082'] }, async ({ page, context, onCleanup }) => {
   test.setTimeout(120_000);
-  const device = 'Строки таблицы';
-  const name = 'Таблица удаления строки';
+  const device = 'Устройство';
+  const name = 'Таблица';
   const menu = 'Удаление строки тест';
   let operator: Page | undefined;
 
@@ -309,10 +309,10 @@ test('Удаление одной строки из таблицы тегов', 
 
 test('Переименование таблицы тегов', { tag: ['@tags', '@tagtable', '@tbl02', '@base', '@case-0083'] }, async ({ page, context, onCleanup }) => {
   test.setTimeout(120_000);
-  const device = 'Имя таблицы';
-  const originalName = 'Таблица до переименования';
-  const editedName = 'Таблица после переименования';
-  const menu = 'Имя таблицы тест';
+  const device = 'Устройство';
+  const originalName = 'Таблица';
+  const editedName = 'Изменённая таблица';
+  const menu = 'Устройство тест';
   const names = [originalName, editedName];
   let operator: Page | undefined;
 
@@ -410,8 +410,8 @@ test('Переименование таблицы тегов', { tag: ['@tags', 
 
 test('Удаление тега из таблицы без замены одноимённым', { tag: ['@tags', '@tagtable', '@tbl07', '@base', '@case-0084'] }, async ({ page, context, onCleanup }) => {
   test.setTimeout(120_000);
-  const device = 'Отсутствующий источник';
-  const name = 'Таблица без источника';
+  const device = 'Устройство';
+  const name = 'Таблица';
   const menu = 'Источник удалён тест';
   let operator: Page | undefined;
 

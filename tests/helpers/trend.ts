@@ -20,14 +20,14 @@ export async function removeOperatorTrend(page: Page, name: string) {
   if (await trend.count()) await deleteTrend(page, name);
   await openTrendList(page);
   await expect(trend).toHaveCount(0);
-  await deleteVirtualDeviceIfPresent(page, `${name}Device`);
+  await deleteVirtualDeviceIfPresent(page, 'Устройство');
   await openDeviceTree(page);
-  await expect(page.locator('.devices_tree_title').and(page.getByText(`${name}Device`, { exact: true }))).toHaveCount(0);
+  await expect(page.locator('.devices_tree_title').and(page.getByText('Устройство', { exact: true }))).toHaveCount(0);
   owned.delete(page);
 }
 
 export async function prepareOperatorTrend(page: Page, name: string) {
-  const device = `${name}Device`;
+  const device = 'Устройство';
   await openMenuEditor(page);
   await expect(page.locator('#panel_main2 #main .devices_tree_title').and(page.getByText(name, { exact: true })), 'Существующий пункт меню не изменяем').toHaveCount(0);
   await openTrendList(page);
@@ -37,21 +37,21 @@ export async function prepareOperatorTrend(page: Page, name: string) {
   owned.set(page, name);
   await ensureVirtualDevice(page, device);
   await openDeviceTags(page, device);
-  await ensureVirtualTag(page, { id: 2, name: 'Level', type: 'Float' });
+  await ensureVirtualTag(page, { id: 2, name: 'Тег', type: 'Float' });
   await openTrendList(page);
   await page.locator('#header_main .btn_add').filter({ hasText: '+Добавить' }).click();
   await page.locator('#form_edit_main_trend #name').fill(name);
   await saveOwned(page, '/save_main_trend/', 'main_trend_id', () => page.locator('#form_edit_main_trend #form_ok').click());
   await openTrendConfig(page, name);
   await page.locator('#header_main .btn_add').filter({ hasText: '+Добавить секцию' }).click();
-  await page.locator('#form_edit_section_trend #name').fill('Values');
+  await page.locator('#form_edit_section_trend #name').fill('Секция');
   await page.locator('#form_edit_section_trend #form_ok').click();
   const section = page.locator('#panel_main2 [id^="table_section_id_"]');
   await expect(section).toHaveCount(1);
   await section.locator('th .btn_add[onclick*="os.trends.edit"]').click();
   const form = page.locator('#form_edit_trend');
-  await chooseTag(page, form.locator('.select_tag_tree'), device, 'Level');
-  await form.locator('#title').fill('Level');
+  await chooseTag(page, form.locator('.select_tag_tree'), device, 'Тег');
+  await form.locator('#title').fill('Тег');
   await form.locator('#form_ok').click();
   await ensureMenuLink(page, name);
   await page.locator('#menu_main').getByText(name, { exact: true }).click();

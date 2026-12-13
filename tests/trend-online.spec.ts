@@ -18,9 +18,9 @@ type TrendWindow = {
 
 test('Обновление тренда в режиме онлайн', { tag: ['@trend', '@trn04', '@base', '@case-0090'] }, async ({ page, context, onCleanup }) => {
   test.setTimeout(120_000);
-  const name = 'Живые данные тренда';
-  const device = `${name}Device`;
-  const tags = ['Level', 'Control'];
+  const name = 'Тренд';
+  const device = 'Устройство';
+  const tags = ['Тег', 'Контроль'];
   const titles = ['Уровень', 'Контроль'];
   const sourceIds: string[] = [];
   const seriesIds: string[] = [];
@@ -64,8 +64,8 @@ test('Обновление тренда в режиме онлайн', { tag: ['
     await expect(page.locator('#form_edit_tag #period_trend')).toHaveValue('1000');
     await page.locator('#form_edit_tag #form_cancel').click();
   }
-  await setTagValue(page, 'Level', 1);
-  await setTagValue(page, 'Control', 9);
+  await setTagValue(page, 'Тег', 1);
+  await setTagValue(page, 'Контроль', 9);
   await openTrendConfig(page, name);
   const section = page.locator('#panel_main2 [id^="table_section_id_"]');
   await expect(section).toHaveCount(1);
@@ -134,7 +134,7 @@ test('Обновление тренда в режиме онлайн', { tag: ['
   for (const value of [2, -2.5, 0]) {
     await test.step(`Записать ${value} в другой вкладке и проверить новую точку`, async () => {
       const started = await display.evaluate(() => Date.now());
-      await setTagValue(page, 'Level', value);
+      await setTagValue(page, 'Тег', value);
       let point: Point | undefined;
       await expect.poll(async () => {
         const current = await state();

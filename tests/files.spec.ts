@@ -23,33 +23,33 @@ test.beforeEach(async ({ page, onCleanup }, info) => {
 
 test('Создание и переименование папки и текстового файла', { tag: ['@files', '@fil02', '@fil03', '@base', '@case-0020'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
-  const original = 'Проверка текста', renamed = 'Сохранённые записи';
+  const original = 'Папка 1', renamed = 'Изменённая папка 1';
   onCleanup(async () => {
     await cleanupFileFolder(page, original);
     await cleanupFileFolder(page, renamed);
   });
   const folder = await createFileItem(page, original, 'folder');
-  const nested = await createFileItem(page, 'Журнал смены', 'folder', folder);
+  const nested = await createFileItem(page, 'Папка 2', 'folder', folder);
   await openFileManager(page);
   await expandFileFolder(page, folder);
-  await renameFileItem(page, nested, 'Архив смены');
-  const file = await createFileItem(page, 'Журнал.txt', 'file', folder);
+  await renameFileItem(page, nested, 'Изменённая папка 2');
+  const file = await createFileItem(page, 'Файл.txt', 'file', folder);
   await openFileManager(page);
   await expandFileFolder(page, folder);
   await openFileEditor(page, file);
-  await saveFileText(page, file, 'Уровень бака: 12.5\nКлапан закрыт');
-  expect(await openFileEditor(page, file)).toBe('Уровень бака: 12.5\nКлапан закрыт');
-  await expect(page.locator('#form_editor_file .ace_text-layer')).toContainText('Клапан закрыт');
-  await saveFileText(page, file, 'Уровень бака: 25\nКлапан открыт');
-  await renameFileItem(page, file, 'Состояние.txt');
+  await saveFileText(page, file, 'Значение: 12.5\nТекст 1');
+  expect(await openFileEditor(page, file)).toBe('Значение: 12.5\nТекст 1');
+  await expect(page.locator('#form_editor_file .ace_text-layer')).toContainText('Текст 1');
+  await saveFileText(page, file, 'Значение: 25\nТекст 2');
+  await renameFileItem(page, file, 'Изменённый файл.txt');
   await renameFileItem(page, folder, renamed);
   await openFileManager(page);
   await expect(fileNode(page, folder)).toHaveText(renamed);
   await expandFileFolder(page, folder);
-  await expect(fileNode(page, nested)).toHaveText('Архив смены');
-  await expect(fileNode(page, file)).toHaveText('Состояние.txt');
-  expect(await openFileEditor(page, file)).toBe('Уровень бака: 25\nКлапан открыт');
-  await expect(page.locator('#form_editor_file .ace_text-layer')).toContainText('Клапан открыт');
+  await expect(fileNode(page, nested)).toHaveText('Изменённая папка 2');
+  await expect(fileNode(page, file)).toHaveText('Изменённый файл.txt');
+  expect(await openFileEditor(page, file)).toBe('Значение: 25\nТекст 2');
+  await expect(page.locator('#form_editor_file .ace_text-layer')).toContainText('Текст 2');
   await page.locator('#form_editor_file .header > .close_form').click();
   await cleanupFileFolder(page, renamed);
   await expect(fileNode(page, file)).toHaveCount(0);
@@ -58,18 +58,18 @@ test('Создание и переименование папки и текст�
 
 test('Загрузка и скачивание файла без повреждений', { tag: ['@files', '@fil04', '@base', '@case-0021'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
-  const name = 'Проверка данных';
+  const name = 'Папка';
   const sample = Buffer.from(Array.from({ length: 1024 }, (_, i) => i % 256));
   onCleanup(async () => {
     await cleanupFileFolder(page, name);
   });
   const folder = await createFileItem(page, name, 'folder');
-  const file = await createFileItem(page, 'Данные.bin', 'file', folder);
+  const file = await createFileItem(page, 'Файл.bin', 'file', folder);
   await openFileManager(page);
   await expandFileFolder(page, folder);
   await fileNode(page, file).click();
   const uploaded = page.waitForResponse(r => new URL(r.url()).pathname === `/download_file_manager/${file}/`, { timeout: 10_000 });
-  await page.locator('#input_file_download').setInputFiles({ name: 'Данные.bin', mimeType: 'application/octet-stream', buffer: sample });
+  await page.locator('#input_file_download').setInputFiles({ name: 'Файл.bin', mimeType: 'application/octet-stream', buffer: sample });
   const upload = await uploaded;
   expect(upload.ok()).toBe(true);
   expect((await upload.json()).error).toBeFalsy();
@@ -91,7 +91,7 @@ test('Загрузка и скачивание файла без поврежд�
 
 test('Запрет чтения, изменения и удаления файла без прав', { tag: ['@files', '@fil09', '@access', '@mixed', '@permissions', '@case-0057'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
-  const name = 'Закрытые записи', filename = 'Журнал доступа.txt';
+  const name = 'Папка', filename = 'Файл.txt';
   const original = 'Контрольная запись: доступ ограничен';
   let role: 'admin' | 'operator' | 'none' = 'admin';
   onCleanup(async () => {

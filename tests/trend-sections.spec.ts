@@ -16,9 +16,9 @@ type TrendWindow = { os: { trends: { graph: { data: { sections: {
 
 test('Высота секций и разделение данных на тренде', { tag: ['@trend', '@trn07', '@base', '@case-0093'] }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
-  const name = 'Секции независимых рядов';
-  const device = `${name}Device`;
-  const tags = ['Level', 'Second', 'Third'];
+  const name = 'Тренд';
+  const device = 'Устройство';
+  const tags = ['Тег', 'Тег 2', 'Тег 3'];
   const titles = ['Уровень', 'Давление', 'Температура'];
   const sectionNames = ['Процесс', 'Контроль'];
   const sourceIds: string[] = [];

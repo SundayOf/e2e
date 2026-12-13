@@ -19,10 +19,10 @@ test('Доступ к загрузке шрифта и применение к �
     expect(response.status(), 'Настройки шрифтов доступны только администратору').toBe(403);
     return;
   }
-  const originalName = 'Шрифт операторской панели';
-  const editedName = 'Шрифт диспетчерской панели';
-  const draftName = 'Черновик шрифта панели';
-  const mnemonicName = 'Панель резервуара';
+  const originalName = 'Шрифт';
+  const editedName = 'Новый шрифт';
+  const draftName = 'Черновик шрифта';
+  const mnemonicName = 'Схема';
   // shortcut: валидный TTF берётся из Windows стенда; для другого хоста нужен подготовленный шрифт.
   const fixture = await readFile(join(process.env.WINDIR || 'C:/Windows', 'Fonts', 'arialbi.ttf'));
   const digest = (buffer: Buffer) => createHash('sha256').update(buffer).digest('hex');
@@ -146,7 +146,7 @@ test('Доступ к загрузке шрифта и применение к �
     const chooser = page.waitForEvent('filechooser', { timeout: 10_000 });
     await rowByName(originalName).locator('td.download').click();
     const uploaded = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === `/download_options_font/${fontId}/`, { timeout: 10_000 });
-    await (await chooser).setFiles({ name: 'Шрифт панели.ttf', mimeType: 'font/ttf', buffer: fixture });
+    await (await chooser).setFiles({ name: 'Шрифт.ttf', mimeType: 'font/ttf', buffer: fixture });
     const uploadResponse = await uploaded;
     expect(uploadResponse.ok()).toBe(true);
     expect((await uploadResponse.json()).error).toBeFalsy();
@@ -201,7 +201,7 @@ test('Доступ к загрузке шрифта и применение к �
     const textId = (await texts.evaluateAll(nodes => nodes.map(node => node.id))).find(id => !before.includes(id));
     expect(textId).toBeTruthy();
     const properties = mnemonicEditor.locator('#table_option');
-    await properties.locator('input[num_elem="14"]').fill('Уровень воды');
+    await properties.locator('input[num_elem="14"]').fill('Текст');
     await properties.locator('input[num_elem="14"]').press('Tab');
     await properties.locator('input[num_elem="16"]').fill('28');
     await properties.locator('input[num_elem="16"]').press('Tab');
@@ -213,7 +213,7 @@ test('Доступ к загрузке шрифта и применение к �
     await saveMnemonicEditor(mnemonicEditor);
     await mnemonicEditor.reload();
     const savedText = mnemonicEditor.locator(`#my_svg text[id="${textId}"]`);
-    await expect(savedText).toHaveText('Уровень воды');
+    await expect(savedText).toHaveText('Текст');
     await expect(savedText).toHaveCSS('font-family', family);
     await mnemonicEditor.close();
     mnemonicEditor = undefined;
@@ -227,7 +227,7 @@ test('Доступ к загрузке шрифта и применение к �
     expect((await opened).ok()).toBe(true);
     const shownText = page.locator(`#panel_main2 #main svg text[id="${textId}"]`);
     await expect(shownText).toBeVisible();
-    await expect(shownText).toHaveText('Уровень воды');
+    await expect(shownText).toHaveText('Текст');
     await expect(shownText).toHaveCSS('font-family', family);
     await expect.poll(() => page.evaluate(expected => Array.from(document.fonts).some(face => face.family === expected && face.status === 'loaded'), family), { timeout: 10_000 }).toBe(true);
     const resource = await page.request.get(`/get_font/${fontId}/`);

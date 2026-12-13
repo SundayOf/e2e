@@ -8,7 +8,7 @@ test.use({ recoveryKinds: ['device', 'tag'], isolatedUser: true });
 
 test('Включение и отключение журнала событий тега', { tag: ['@tags', '@tag10', '@base', '@case-0072'] }, async ({ page, onCleanup }) => {
   test.setTimeout(90_000);
-  const device = 'Журналирование тега';
+  const device = 'Устройство';
   const tag = 'Значение';
   const form = page.locator('#form_edit_tag');
   await signIn(page);

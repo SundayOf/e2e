@@ -54,8 +54,11 @@ export async function pasteLibraryGroup(editor: Page, libraryName: string, treeI
 
 export async function selectTankLevelRect(editor: Page) {
   await editor.locator('label[for="tree_elements_box_tab"]').click();
-  await editor.locator('#tree_g64m27 > .btn_tree_plus').click();
-  await editor.locator('#tree_rect32m27 span').click();
+  const tree = editor.locator('#div_tree_elements_box');
+  await expect(tree.locator('#tree_g64m27')).toBeVisible();
+  const collapsed = tree.locator('#tree_g64m27 > .btn_tree_plus');
+  if (await collapsed.isVisible()) await collapsed.click();
+  await tree.locator('#tree_rect32m27 span').click();
 }
 
 export async function deleteMnemonic(page: Page, name: string) {

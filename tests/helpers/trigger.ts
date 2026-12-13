@@ -23,9 +23,9 @@ export async function prepareTrigger(page: Page, device: string, name: string) {
   await cleanupTrigger(page, device, name);
   await ensureVirtualDevice(page, device);
   await openDeviceTags(page, device);
-  await ensureVirtualTag(page, { id: 2, name: 'Source', type: 'Float' });
-  await ensureVirtualTag(page, { id: 3, name: 'Dest', type: 'Float' });
-  for (const tag of ['Source', 'Dest']) {
+  await ensureVirtualTag(page, { id: 2, name: 'Вход', type: 'Float' });
+  await ensureVirtualTag(page, { id: 3, name: 'Результат', type: 'Float' });
+  for (const tag of ['Вход', 'Результат']) {
     await expect(page.locator('#table_option tr').filter({ hasText: tag }).locator('td[id^="v"]')).toHaveText('0');
   }
   await openViewList(page, 'Триггеры');
@@ -33,8 +33,8 @@ export async function prepareTrigger(page: Page, device: string, name: string) {
   const form = page.locator('#form_edit_link_tag_value');
   await expect(form).toBeVisible();
   await form.locator('#name').fill(name);
-  await chooseTag(page, form.locator('#source_tag').locator('..'), device, 'Source');
-  await chooseTag(page, form.locator('#dest_tag').locator('..'), device, 'Dest');
+  await chooseTag(page, form.locator('#source_tag').locator('..'), device, 'Вход');
+  await chooseTag(page, form.locator('#dest_tag').locator('..'), device, 'Результат');
   const picker = form.locator('#formula_out').locator('..');
   const box = await picker.boundingBox();
   if (!box) throw new Error('Не виден выбор формулы триггера');
@@ -71,7 +71,7 @@ export async function editTriggerThreshold(page: Page, name: string, value: stri
 export async function openTriggerTags(page: Page, device: string) {
   await openDeviceTree(page);
   await openDeviceTags(page, device);
-  const dest = page.locator('#table_option tr').filter({ hasText: 'Dest' }).locator('td[id^="v"]');
+  const dest = page.locator('#table_option tr').filter({ hasText: 'Результат' }).locator('td[id^="v"]');
   await expect(dest).toHaveText('0');
   return dest;
 }

@@ -20,7 +20,8 @@ test('Снятие аварии с учётом гистерезиса', { tag: 
   await prepareAlarmTag(page);
   await setTagValue(page, alarmTag, 0);
   await openTagAlarms(page, alarmTag);
-  await ensureTagAlarm(page, alarmName);
+  const configured = await ensureTagAlarm(page, alarmName);
+  const alarmId = (await configured.getAttribute('rec_id'))!;
   await ensureAlarmThreshold(page, alarmName, 'more', '100');
 
   const row = page.locator('#table_edit_alarms tr').filter({ hasText: alarmName });
@@ -42,17 +43,17 @@ test('Снятие аварии с учётом гистерезиса', { tag: 
 
   const seen = await page.locator('#table_events tr[event_id]').evaluateAll(rows =>
     rows.map(row => row.getAttribute('event_id') || ''));
-  const active = page.locator('#table_alarms tr[status="1"]').filter({ hasText: alarmName });
+  const active = page.locator(`#table_alarms tr[id="${alarmId}"][status="1"]`);
   await setTagValue(page, alarmTag, 101);
   await expect(active).toBeVisible();
-  await expectNewAlarmEvent(page, seen, alarmName, 'Сработала авария. v=101', 'ev_alert');
+  await expectNewAlarmEvent(page, seen, alarmId, 'Сработала авария. v=101', 'ev_alert');
   for (const value of [100, 90]) {
     await setTagValue(page, alarmTag, value);
     await expect(active).toBeVisible();
   }
   await setTagValue(page, alarmTag, 89);
   await expect(active).toHaveCount(0);
-  await expectNewAlarmEvent(page, seen, alarmName, 'Авария устранена. v=89', 'ev_check');
+  await expectNewAlarmEvent(page, seen, alarmId, 'Авария устранена. v=89', 'ev_check');
   await setTagValue(page, alarmTag, 100);
   await expect(active).toHaveCount(0);
 });
@@ -136,8 +137,8 @@ test.describe('Подтверждение аварий', () => {
     const seen = await alarmEventIds(page);
     await setTagValue(page, alarmTag, 101);
     await expect(row).toHaveAttribute('status', '1');
-    await expectNewAlarmEvent(page, seen, alarmName, 'Сработала авария. v=101', 'ev_alert');
-    const id = await row.getAttribute('id');
+    const id = (await row.getAttribute('id'))!;
+    await expectNewAlarmEvent(page, seen, id, 'Сработала авария. v=101', 'ev_alert');
     const fired = page.locator(`#table_events tr[alarm_id="${id}"]`).filter({ has: page.locator('td.ev_alert') }).first();
     const eventId = await fired.getAttribute('event_id');
     expect(eventId).toBeTruthy();
@@ -147,7 +148,7 @@ test.describe('Подтверждение аварий', () => {
     await expect(page.locator(`#table_events tr[event_id="${eventId}"]`)).toContainText('Сработала авария. v=101');
     await setTagValue(page, alarmTag, 0);
     await expect(row).toHaveCount(0);
-    await expectNewAlarmEvent(page, seen, alarmName, 'Авария устранена. v=0', 'ev_check');
+    await expectNewAlarmEvent(page, seen, id, 'Авария устранена. v=0', 'ev_check');
   });
 
   test('Повторное подтверждение новой аварии', { tag: ['@alarm', '@alm05', '@base', '@case-0007'] }, async ({ page, onCleanup }) => {
@@ -159,16 +160,18 @@ test.describe('Подтверждение аварий', () => {
     const firstBaseline = await alarmEventIds(page);
     await setTagValue(page, alarmTag, 101);
     await expect(row).toHaveAttribute('status', '1');
-    await expectNewAlarmEvent(page, firstBaseline, alarmName, 'Сработала авария. v=101', 'ev_alert');
+    const id = (await row.getAttribute('id'))!;
+    await expectNewAlarmEvent(page, firstBaseline, id, 'Сработала авария. v=101', 'ev_alert');
     await acknowledgeAlarm(page, row);
     await setTagValue(page, alarmTag, 0);
     await expect(row).toHaveCount(0);
-    await expectNewAlarmEvent(page, firstBaseline, alarmName, 'Авария устранена. v=0', 'ev_check');
+    await expectNewAlarmEvent(page, firstBaseline, id, 'Авария устранена. v=0', 'ev_check');
     const secondBaseline = await alarmEventIds(page);
     await setTagValue(page, alarmTag, 101);
     await expect(row).toHaveAttribute('status', '1');
     await expect(row.locator('td.check_alarm')).toBeVisible();
-    await expectNewAlarmEvent(page, secondBaseline, alarmName, 'Сработала авария. v=101', 'ev_alert');
+    const secondId = (await row.getAttribute('id'))!;
+    await expectNewAlarmEvent(page, secondBaseline, secondId, 'Сработала авария. v=101', 'ev_alert');
     await acknowledgeAlarm(page, row);
   });
 });

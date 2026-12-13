@@ -10,9 +10,9 @@ test.use({ recoveryKinds: ['device', 'tag', 'planner'] });
 
 test('Запись значения по расписанию', { tag: ['@jobs', '@f06', '@scenario'] }, async ({ page, onCleanup }) => {
   test.setTimeout(210_000);
-  const deviceName = 'Плановый уровень';
+  const deviceName = 'Устройство';
   const tagName = 'Уровень';
-  const plannerName = 'Установить уровень';
+  const plannerName = 'Планировщик';
   const form = page.locator('#form_edit_planner');
   await signIn(page);
   await ensureProject(page, projectName);

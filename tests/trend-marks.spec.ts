@@ -16,9 +16,9 @@ type TrendWindow = { os: { trends: { graph: { select_dt: number; start_dt: numbe
 
 test('Добавление и удаление метки на тренде', { tag: ['@trend', '@trn10', '@base', '@case-0089'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(120_000);
-  const name = 'Метки и события тренда';
-  const device = `${name}Device`;
-  const title = 'Проверка времени метки';
+  const name = 'Тренд';
+  const device = 'Устройство';
+  const title = 'Метка';
   let markId = '';
   await signIn(page);
   await ensureProject(page, projectName);
@@ -71,7 +71,7 @@ test('Добавление и удаление метки на тренде', { 
   expect(trendId).toBeTruthy();
   await openDeviceTree(page);
   await openDeviceTags(page, device);
-  const source = page.locator('#table_option tr[rec_id]').filter({ has: page.getByRole('cell', { name: 'Level', exact: true }) });
+  const source = page.locator('#table_option tr[rec_id]').filter({ has: page.getByRole('cell', { name: 'Тег', exact: true }) });
   const sourceId = await source.getAttribute('rec_id');
   expect(sourceId).toBeTruthy();
   const control = await ensureVirtualTag(page, { id: 3, name: 'Контроль', type: 'Float' });
@@ -104,7 +104,7 @@ test('Добавление и удаление метки на тренде', { 
   page.on('request', request => {
     if (request.method() === 'POST' && new URL(request.url()).pathname === `/set_value_tag/${sourceId}/`) writes++;
   });
-  await setTagValue(page, 'Level', 2);
+  await setTagValue(page, 'Тег', 2);
   expect(writes).toBe(1);
   const logged = page.locator(`#table_events tr[tag_id="${sourceId}"][event_id]`).filter({ has: page.getByRole('cell', { name: 'Изменение тега. 0 → 2', exact: true }) });
   await expect(logged).toHaveCount(1);

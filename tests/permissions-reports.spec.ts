@@ -14,8 +14,8 @@ test('Доступ к экранному отчёту через пользов�
 }, async ({ page, permissionData, onCleanup }) => {
   test.setTimeout(150_000);
   if (!permissionData) throw new Error('Не создан временный пользователь');
-  const name = 'Доступ к отчёту';
-  const deviceName = 'Источник отчёта';
+  const name = 'Отчёт';
+  const deviceName = 'Устройство';
   const tagName = 'Уровень';
   let reportId = '';
   let menuId = '';

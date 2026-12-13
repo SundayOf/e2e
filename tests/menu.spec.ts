@@ -60,15 +60,18 @@ for (const { caseId, title, add, form, formTitle, tag, ...rest } of emptyLists) 
 }
 
 test('Отображение устройства в дереве проекта', { tag: ['@project', '@base', '@case-0045'] }, async ({ page, onCleanup }) => {
-  const name = 'MenuTreeDevice';
+  const name = 'Устройство';
   onCleanup(async () => {
     await deleteVirtualDeviceIfPresent(page, name);
   });
   await deleteVirtualDeviceIfPresent(page, name);
   await openDeviceTree(page);
-  await ensureVirtualDevice(page, name);
+  const device = await ensureVirtualDevice(page, name);
+  const id = (await device.getAttribute('node_id'))!;
   await expect(page.locator('#header_main > div:first-child')).toHaveText('Дерево проекта');
-  await expect(page.locator('#panel_main2 #main .devices_tree_title').filter({ hasText: name })).toBeVisible();
+  const ownDevice = page.locator(`#panel_main2 #main .devices_tree_title[node_id="${id}"]`);
+  await expect(ownDevice).toBeVisible();
+  await expect(ownDevice).toHaveText(name);
 });
 
 test('Открытие схемы в редакторе и из меню', { tag: ['@menu', '@base', '@case-0046'] }, async ({ page, onCleanup }) => {

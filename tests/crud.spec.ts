@@ -19,8 +19,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('Создание, изменение и удаление виртуального устройства', { tag: ['@project', '@base', '@case-0012'] }, async ({ page, onCleanup }) => {
-  const originalName = 'Датчик уровня';
-  const editedName = 'Датчик уровня бака';
+  const originalName = 'Устройство';
+  const editedName = 'Изменённое устройство';
   await openDeviceTree(page);
   if (await page.locator('.devices_tree_title').filter({ hasText: new RegExp(`^${editedName}$`) }).count()) {
     await deleteVirtualDevice(page, editedName);
@@ -42,9 +42,9 @@ test('Создание, изменение и удаление виртуаль�
 });
 
 test('Создание, изменение и удаление тега', { tag: ['@tags', '@base', '@case-0013'] }, async ({ page, onCleanup }) => {
-  const deviceName = 'Клапаны бака';
-  const originalName = 'Клапан подачи';
-  const editedName = 'Входной клапан';
+  const deviceName = 'Устройство';
+  const originalName = 'Тег';
+  const editedName = 'Изменённый тег';
   onCleanup(async () => {
     if (await page.locator('#form_edit_tag').isVisible()) await page.locator('#form_edit_tag #form_cancel').click();
     await deleteVirtualDeviceIfPresent(page, deviceName);
@@ -63,8 +63,8 @@ test('Создание, изменение и удаление тега', { tag:
 });
 
 test('Создание, изменение и удаление формулы', { tag: ['@tags', '@base', '@case-0014'] }, async ({ page, onCleanup }) => {
-  const deviceName = 'FormulaDevice';
-  const name = 'FormulaTest';
+  const deviceName = 'Устройство';
+  const name = 'Результат';
   onCleanup(async () => {
     if (await page.locator('#form_edit_formula').isVisible()) await page.locator('#form_edit_formula .btn.cancel').click();
     if (await page.locator('#form_edit_tag').isVisible()) await page.locator('#form_edit_tag #form_cancel').click();
@@ -74,19 +74,19 @@ test('Создание, изменение и удаление формулы', 
   await openDeviceTree(page);
   await ensureVirtualDevice(page, deviceName);
   await openDeviceTags(page, deviceName);
-  await ensureVirtualTag(page, { id: 2, name: 'ValveIn', type: 'Boolean' });
-  await ensureVirtualTag(page, { id: 3, name: 'ValveOut', type: 'Boolean' });
+  await ensureVirtualTag(page, { id: 2, name: 'Вход', type: 'Boolean' });
+  await ensureVirtualTag(page, { id: 3, name: 'Выход', type: 'Boolean' });
   await ensureVirtualTag(page, { id: 5, name, type: 'Float' });
-  const row = page.locator('#table_option tr[fn="formulatest"]');
-  await setTagFormula(page, name, `#+[${deviceName}//ValveIn]-[${deviceName}//ValveOut]`);
+  const row = page.locator('#table_option tr[fn="результат"]');
+  await setTagFormula(page, name, `#+[${deviceName}//Вход]-[${deviceName}//Выход]`);
   await expect(row).toContainText('Fx');
-  await setTagFormula(page, name, `#+[${deviceName}//ValveIn]`);
+  await setTagFormula(page, name, `#+[${deviceName}//Вход]`);
   await setTagFormula(page, name, '');
   await expect(row).not.toContainText('Fx');
 });
 
 test('Создание, изменение и удаление аварии', { tag: ['@alarm', '@base', '@case-0015'] }, async ({ page, onCleanup }) => {
-  const editedName = 'Критический уровень бака';
+  const editedName = 'Изменённая авария';
   onCleanup(async () => {
     await cleanupAlarmTag(page, [editedName]);
   });
@@ -107,8 +107,8 @@ test('Создание, изменение и удаление аварии', { 
 
 test('Создание, изменение и удаление мнемосхемы', { tag: ['@mnemonic', '@base', '@case-0016'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
-  const originalName = 'Бак тест';
-  const editedName = 'Бак тест 2';
+  const originalName = 'Схема';
+  const editedName = 'Изменённая схема';
   await page.locator('[title="Мнемосхемы"]').click();
   const rows = page.locator('#table_option tr');
   const find = (name: string) => rows.filter({ has: page.getByRole('cell', { name, exact: true }) });
@@ -128,9 +128,9 @@ test('Создание, изменение и удаление мнемосхе�
 
 test('Создание, изменение и удаление ссылки меню', { tag: ['@menu', '@base', '@case-0017'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
-  const targetName = 'MenuCrudTarget';
-  const originalName = 'MenuCrud';
-  const editedName = 'MenuCrud2';
+  const targetName = 'Схема';
+  const originalName = 'Ссылка';
+  const editedName = 'Изменённая ссылка';
   const menuRow = (name: string) => page.locator('#panel_main2 #main .devices_tree_title').filter({ hasText: new RegExp(`^${name}$`) });
   onCleanup(async () => {
     if (await page.locator('#form_select_data_nodes').isVisible()) await page.locator('#form_select_data_nodes #form_cancel').click();
@@ -164,9 +164,9 @@ test('Создание, изменение и удаление ссылки ме
 
 test('Создание, изменение и удаление тренда, секции и тега', { tag: ['@trend', '@base', '@case-0018'] }, async ({ page, onCleanup }) => {
   test.setTimeout(60_000);
-  const deviceName = 'TrendCrudDevice';
-  const originalName = 'Тренд тест';
-  const editedName = 'Тренд тест 2';
+  const deviceName = 'Устройство';
+  const originalName = 'Тренд';
+  const editedName = 'Изменённый тренд';
   onCleanup(async () => {
     for (const form of ['#form_edit_trend', '#form_edit_section_trend', '#form_edit_main_trend']) {
       if (await page.locator(form).isVisible()) await page.locator(`${form} #form_cancel`).click();
@@ -185,35 +185,35 @@ test('Создание, изменение и удаление тренда, с�
   await openDeviceTree(page);
   await ensureVirtualDevice(page, deviceName);
   await openDeviceTags(page, deviceName);
-  await ensureVirtualTag(page, { id: 2, name: 'Level', type: 'Float', trend: 5000 });
+  await ensureVirtualTag(page, { id: 2, name: 'Тег', type: 'Float', trend: 5000 });
   await openTrendList(page);
   await page.locator('#header_main .btn_add').filter({ hasText: '+Добавить' }).click();
   await page.locator('#form_edit_main_trend #name').fill(originalName);
   await saveOwned(page, '/save_main_trend/', 'main_trend_id', () => page.locator('#form_edit_main_trend #form_ok').click());
-  await expect(page.locator('#table_option tr[fn="тренд тест"]')).toBeVisible();
+  await expect(page.locator('#table_option tr[fn="тренд"]')).toBeVisible();
 
   await openTrendConfig(page, originalName);
   await page.locator('#header_main .btn_add').filter({ hasText: '+Добавить секцию' }).click();
   const sectionForm = page.locator('#form_edit_section_trend');
-  await sectionForm.locator('#name').fill('SectionTest');
+  await sectionForm.locator('#name').fill('Секция');
   await sectionForm.locator('#form_ok').click();
   const section = page.locator('#panel_main2 [id^="table_section_id_"]');
   await expect(section).toHaveCount(1);
-  await expect(section).toContainText('SectionTest');
+  await expect(section).toContainText('Секция');
 
   await section.locator('th .btn_add[onclick*="os.trends.edit"]').click();
   const tagForm = page.locator('#form_edit_trend');
-  await chooseTag(page, tagForm.locator('.select_tag_tree'), deviceName, 'Level');
-  await expect(tagForm.locator('#select_tag_tree_value')).toHaveValue(`${deviceName}//Level`);
-  await tagForm.locator('#title').fill('LevelTest');
+  await chooseTag(page, tagForm.locator('.select_tag_tree'), deviceName, 'Тег');
+  await expect(tagForm.locator('#select_tag_tree_value')).toHaveValue(`${deviceName}//Тег`);
+  await tagForm.locator('#title').fill('Тег');
   await tagForm.locator('#form_ok').click();
-  const tagRow = section.locator('tr[rec_id]').filter({ hasText: `${deviceName}//Level` });
-  await expect(tagRow).toContainText('LevelTest');
+  const tagRow = section.locator('tr[rec_id]').filter({ hasText: `${deviceName}//Тег` });
+  await expect(tagRow).toContainText('Тег');
   await tagRow.locator('td.edit').click();
-  await expect(tagForm.locator('#title')).toHaveValue('LevelTest');
-  await tagForm.locator('#title').fill('LevelTest2');
+  await expect(tagForm.locator('#title')).toHaveValue('Тег');
+  await tagForm.locator('#title').fill('Изменённый тег');
   await tagForm.locator('#form_ok').click();
-  await expect(tagRow).toContainText('LevelTest2');
+  await expect(tagRow).toContainText('Изменённый тег');
 
   await tagRow.locator('td.delete').click();
   const confirm = page.locator('#my_confirm');
@@ -223,10 +223,10 @@ test('Создание, изменение и удаление тренда, с�
   await expect(tagRow).toHaveCount(0);
 
   await section.locator('th .btn_add[onclick^="os.trends.section.edit"]').click();
-  await expect(sectionForm.locator('#name')).toHaveValue('SectionTest');
-  await sectionForm.locator('#name').fill('SectionTest2');
+  await expect(sectionForm.locator('#name')).toHaveValue('Секция');
+  await sectionForm.locator('#name').fill('Изменённая секция');
   await sectionForm.locator('#form_ok').click();
-  await expect(section).toContainText('SectionTest2');
+  await expect(section).toContainText('Изменённая секция');
   await section.locator('th .btn_cancel[onclick="os.trends.section.delete(this)"]').click();
   await expect(confirm).toBeVisible();
   await expect(confirm).toContainText('Удалить секцию?');
@@ -234,10 +234,10 @@ test('Создание, изменение и удаление тренда, с�
   await expect(section).toHaveCount(0);
 
   await openTrendList(page);
-  await page.locator('#table_option tr[fn="тренд тест"]').locator('td.edit').click();
+  await page.locator('#table_option tr[fn="тренд"]').locator('td.edit').click();
   const form = page.locator('#form_edit_main_trend');
   await expect(form.locator('#name')).toHaveValue(originalName);
   await form.locator('#name').fill(editedName);
   await form.locator('#form_ok').click();
-  await expect(page.locator('#table_option tr[fn="тренд тест 2"]')).toBeVisible();
+  await expect(page.locator('#table_option tr[fn="изменённый тренд"]')).toBeVisible();
 });

@@ -13,8 +13,8 @@ test('Личное и групповое разрешение записи те�
   tag: ['@access', '@rights', '@tags', '@mixed', '@permissions', '@case-0125'],
 }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
-  const deviceName = 'Проверка записи';
-  const tagName = 'Уровень воды';
+  const deviceName = 'Устройство';
+  const tagName = 'Тег';
   let deviceId = '';
   onCleanup(async () => {
     if (!deviceId) return;

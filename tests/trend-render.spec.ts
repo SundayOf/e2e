@@ -22,8 +22,8 @@ type TrendWindow = {
 
 test('Вид линий, заливка, сглаживание и подписи тренда', { tag: ['@trend', '@trn09', '@base', '@case-0092'] }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
-  const name = 'Вид архивного ряда';
-  const device = `${name}Device`;
+  const name = 'Тренд';
+  const device = 'Устройство';
   const openConfig = async () => {
     await openTrendList(page);
     await expect(page.locator('#filter_name')).toBeVisible();
@@ -63,12 +63,12 @@ test('Вид линий, заливка, сглаживание и подпис�
   const trendId = await page.locator('#table_option tr[rec_id]').filter({ has: page.getByRole('cell', { name, exact: true }) }).getAttribute('rec_id');
   expect(trendId).toBeTruthy();
   await openConfig();
-  const series = page.locator('#panel_main2 tr[rec_id]').filter({ hasText: `${device}//Level` });
+  const series = page.locator('#panel_main2 tr[rec_id]').filter({ hasText: `${device}//Тег` });
   const seriesId = await series.getAttribute('rec_id');
   expect(seriesId).toBeTruthy();
   await openDeviceTree(page);
   await openDeviceTags(page, device);
-  const source = page.locator('#table_option tr[rec_id]').filter({ has: page.getByRole('cell', { name: 'Level', exact: true }) });
+  const source = page.locator('#table_option tr[rec_id]').filter({ has: page.getByRole('cell', { name: 'Тег', exact: true }) });
   const sourceId = await source.getAttribute('rec_id');
   expect(sourceId).toBeTruthy();
   const control = await ensureVirtualTag(page, { id: 3, name: 'Контроль', type: 'Float' });
@@ -107,7 +107,7 @@ test('Вид линий, заливка, сглаживание и подпис�
   };
   const points: Point[] = [];
   for (const value of [2, 9, -2.5]) {
-    await setTagValue(page, 'Level', value);
+    await setTagValue(page, 'Тег', value);
     let point: Point | undefined;
     // shortcut: 15 с — бюджет появления архивной точки на стенде, не SLA продукта.
     await expect.poll(async () => {
@@ -127,7 +127,7 @@ test('Вид линий, заливка, сглаживание и подпис�
     await openConfig();
     await series.locator('td.edit').click();
     const form = page.locator('#form_edit_trend');
-    await expect(form.locator('#select_tag_tree_value')).toHaveValue(`${device}//Level`);
+    await expect(form.locator('#select_tag_tree_value')).toHaveValue(`${device}//Тег`);
     await expect(form.locator('#type_value')).toHaveValue('1');
     await form.locator('#type_graph').selectOption(String(style.mode));
     for (const [id, checked] of [['fill_trend', style.fill], ['out_value', style.labels]] as const) {

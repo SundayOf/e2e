@@ -18,8 +18,8 @@ type Archive = {
 
 test('Запись значений в архив и просмотр на тренде', { tag: ['@trend', '@trn05', '@base', '@case-0088'] }, async ({ page, onCleanup }) => {
   test.setTimeout(120_000);
-  const name = 'Архив трёх значений';
-  const device = `${name}Device`;
+  const name = 'Тренд';
+  const device = 'Устройство';
   await signIn(page);
   await ensureProject(page, projectName);
   await openProject(page, projectName);
@@ -42,13 +42,13 @@ test('Запись значений в архив и просмотр на тр�
   const trendId = await page.locator('#table_option tr[rec_id]').filter({ has: page.getByRole('cell', { name, exact: true }) }).getAttribute('rec_id');
   expect(trendId).toBeTruthy();
   await openTrendConfig(page, name);
-  const series = page.locator('#panel_main2 tr[rec_id]').filter({ hasText: `${device}//Level` });
+  const series = page.locator('#panel_main2 tr[rec_id]').filter({ hasText: `${device}//Тег` });
   await expect(series).toHaveCount(1);
   const seriesId = await series.getAttribute('rec_id');
   expect(seriesId).toBeTruthy();
   await openDeviceTree(page);
   await openDeviceTags(page, device);
-  const source = page.locator('#table_option tr[rec_id]').filter({ has: page.getByRole('cell', { name: 'Level', exact: true }) });
+  const source = page.locator('#table_option tr[rec_id]').filter({ has: page.getByRole('cell', { name: 'Тег', exact: true }) });
   const sourceId = await source.getAttribute('rec_id');
   expect(sourceId).toBeTruthy();
   const control = await ensureVirtualTag(page, { id: 3, name: 'Контроль', type: 'Float' });
@@ -77,7 +77,7 @@ test('Запись значений в архив и просмотр на тр�
     expect(response.ok()).toBe(true);
     const data: Archive = await response.json();
     await expect(page.locator('#main_canvas')).toBeVisible();
-    await expect(page.locator('#vis_legend .title_it')).toHaveText('Level');
+    await expect(page.locator('#vis_legend .title_it')).toHaveText('Тег');
     await expect(page.locator('#play_trend_dt')).toHaveClass(/cplay/);
     expect(data.main_trend_id).toBe(trendId);
     expect(data.sections).toHaveLength(1);
@@ -128,7 +128,7 @@ test('Запись значений в архив и просмотр на тр�
   const expected: Point[] = [];
   for (const value of [2, -2.5, 7]) {
     await test.step(`Записать ${value} и найти точку в архиве`, async () => {
-      await setTagValue(page, 'Level', value);
+      await setTagValue(page, 'Тег', value);
       let point: Point | undefined;
       // shortcut: 15 с — бюджет наблюдения стенда, не документированный SLA архива.
       await expect.poll(async () => {
