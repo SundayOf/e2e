@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, promises as fs, writeFileSync, existsSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, promises as fs, writeFileSync, existsSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -25,6 +25,57 @@ async function completeHtml(dir) {
 
 const marker = 'scada-playwright-html-v1';
 const now = Date.UTC(2026, 10, 14);
+
+for (const code of ['EPERM', 'EBUSY', 'EACCES', 'EIO']) test('Progress saves tolerate only temporary rename failures: ' + code, t => {
+  const dir = run(fixture(t), 1);
+  const file = join(dir, 'run.json');
+  const before = readFileSync(file, 'utf8');
+  const reporter = new HistoryReporter({ runDir: dir });
+  reporter.tests = [{ id: 'one', status: 'running' }];
+  const rename = fsSync.renameSync;
+  let attempts = 0;
+  fsSync.renameSync = (source, target) => {
+    if (target === file && ++attempts <= 2) {
+      assert.equal(readFileSync(file, 'utf8'), before, 'Старый манифест остаётся целым до успешной замены');
+      throw Object.assign(new Error('Injected rename failure'), { code });
+    }
+    return rename(source, target);
+  };
+  syncBuiltinESMExports();
+  try {
+    const save = () => reporter.onTestEnd({ id: 'one', expectedStatus: 'passed' }, { status: 'passed', retry: 0, duration: 10, errors: [], attachments: [] });
+    if (code === 'EIO') {
+      assert.throws(save, { code });
+      assert.equal(attempts, 1);
+      assert.equal(readFileSync(file, 'utf8'), before);
+    } else {
+      save();
+      assert.equal(attempts, 3);
+      assert.equal(JSON.parse(readFileSync(file, 'utf8')).tests[0].status, 'passed');
+    }
+    assert.ok(!readdirSync(dir).some(name => name.endsWith('.tmp')));
+  } finally { fsSync.renameSync = rename; syncBuiltinESMExports(); }
+});
+
+test('A persistent rename refusal preserves the old manifest, reports failure and removes its temporary file', t => {
+  const dir = run(fixture(t), 1);
+  const file = join(dir, 'run.json');
+  const before = readFileSync(file, 'utf8');
+  const reporter = new HistoryReporter({ runDir: dir });
+  const rename = fsSync.renameSync;
+  let attempts = 0;
+  fsSync.renameSync = (source, target) => {
+    if (target === file) { attempts++; throw Object.assign(new Error('Injected persistent lock'), { code: 'EPERM' }); }
+    return rename(source, target);
+  };
+  syncBuiltinESMExports();
+  try {
+    assert.throws(() => reporter.saveProgress(), { code: 'EPERM' });
+    assert.equal(attempts, 6);
+    assert.equal(readFileSync(file, 'utf8'), before);
+    assert.ok(!readdirSync(dir).some(name => name.endsWith('.tmp')));
+  } finally { fsSync.renameSync = rename; syncBuiltinESMExports(); }
+});
 
 test('Fully skipped runs are not marked as passed', () => {
   const reporter = new HistoryReporter({});

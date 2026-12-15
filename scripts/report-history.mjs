@@ -24,7 +24,19 @@ const hash = (bytes, algorithm = 'sha256') => createHash(algorithm).update(bytes
 function save(file, value) {
   const temp = `${file}.${randomUUID()}.tmp`;
   writeFileSync(temp, JSON.stringify(value, null, 2));
-  renameSync(temp, file);
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try { renameSync(temp, file); return; }
+      catch (error) {
+        if (!['EPERM', 'EBUSY', 'EACCES'].includes(error.code) || attempt === 5) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20 * 2 ** attempt);
+      }
+    }
+  } catch (error) {
+    try { rmSync(temp, { force: true }); }
+    catch { /* Сохраняем исходную ошибку, если временный файл тоже занят. */ }
+    throw error;
+  }
 }
 export function inside(root, target) {
   const path = relative(resolve(root), resolve(target));
