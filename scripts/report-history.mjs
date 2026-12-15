@@ -90,6 +90,7 @@ function readRun(root, id) {
     if (data.tests !== undefined && (!Array.isArray(data.tests) || data.tests.some(test =>
       !test || typeof test.id !== 'string' || typeof test.title !== 'string' || typeof test.status !== 'string' ||
       !Array.isArray(test.attachments) || test.attachments.some(attachment => typeof attachment?.name !== 'string' || typeof attachment.path !== 'string') ||
+      (test.failedTraces !== undefined && (!Array.isArray(test.failedTraces) || test.failedTraces.some(trace => !safeStoragePath(trace?.path, 'results/') || !Number.isSafeInteger(trace.retry) || trace.retry < 0))) ||
       (test.errors !== undefined && (!Array.isArray(test.errors) || test.errors.some(error => typeof error !== 'string')))))) return null;
     return { ...data, dir, pinned: existsSync(join(dir, '.keep')), [manifestRevision]: hash(source) };
   } catch { return null; /* Unknown/damaged metadata is never a deletion target. */ }
@@ -177,6 +178,7 @@ async function validateHtml(dir) {
   });
   const report = entries.get('report.json');
   if (!Array.isArray(report?.files) || report.files.some(file => !entries.has(`${file.fileId}.json`))) throw new Error('HTML report payload is incomplete; raw results preserved.');
+  return entries;
 }
 
 export async function archiveResults(dir, output, attachments) {
@@ -344,6 +346,14 @@ function safeStoragePath(path, prefix, hidden = true) {
   return typeof path === 'string' && path.startsWith(prefix) && !/[\\:\0]/.test(path) &&
     path.split('/').every(part => part && part !== '.' && part !== '..' && (hidden || !part.startsWith('.')));
 }
+function failedTraces(run) {
+  return (run.tests || []).flatMap(test => {
+    const traces = test.failedTraces || (['failed', 'timedout', 'interrupted'].includes(test.status)
+      ? test.attachments.filter(file => file.name === 'trace').map(file => ({ path: file.path, retry: test.retry || 0 })) : []);
+    return traces.filter(trace => safeStoragePath(trace.path, 'results/') && trace.path.endsWith('.zip'))
+      .map(trace => ({ ...trace, title: test.title, project: test.project || '' }));
+  });
+}
 function validStorage(storage) {
   const count = value => Number.isSafeInteger(value) && value >= 0;
   if (!storage || storage.version !== storageVersion || !count(storage.payloadBytes) || !count(storage.payloadFiles) ||
@@ -406,9 +416,13 @@ function runFromStorage(item, storage, size) {
   const { dir, storage: savedStorage, [manifestRevision]: revision, ...data } = item;
   const includeSkipped = ['interrupted', 'skipped'].includes(item.status)
     ? `#?q=${encodeURIComponent('s:passed s:failed s:flaky s:skipped')}` : '';
+  const reportReady = item.status !== 'running' && item.reportReady !== false && existsSync(join(dir, 'html', 'index.html'));
   return { ...data, tests, ...size, downloads, artifacts, storageMeasuredAt: storage?.measuredAt ?? null,
+    failedTraceArchiveUrl: item.status !== 'running' && failedTraces(item).some(trace => reportReady || !storage || storage.artifacts.some(file => file.path === trace.path))
+      ? `/runs/${item.id}/failed-traces.zip` : null,
+    reportArchiveUrl: reportReady ? `/runs/${item.id}/report.zip` : null,
     artifactArchiveUrl: storage?.rawFiles && !size.unreadable ? `/runs/${item.id}/artifacts.zip` : null,
-    reportUrl: item.status !== 'running' && item.reportReady !== false && existsSync(join(dir, 'html', 'index.html')) ? `/runs/${item.id}/html/index.html${includeSkipped}` : null };
+    reportUrl: reportReady ? `/runs/${item.id}/html/index.html${includeSkipped}` : null };
 }
 
 export function readHistory(root, liveMeasurements = new Map()) {
@@ -457,24 +471,60 @@ function stateFromRuns(root, history) {
     fileCount: history.reduce((sum, item) => sum + (item.fileCount ?? 0), 0), unknownRuns, storageComplete: !unknownRuns && !unreadable, unreadable };
 }
 
-export function createArtifactArchive(root, id) {
+export async function createArtifactArchive(root, id, archiveType = 'artifacts') {
+  const failedOnly = archiveType === 'failed-traces';
   const run = runs(root).find(run => run.id === id);
   const missing = () => Object.assign(new Error('Файлы запуска не найдены.'), { statusCode: 404 });
   if (!run) throw missing();
-  const directory = join(run.dir, 'results');
+  if (archiveType !== 'artifacts' && run.status === 'running') throw Object.assign(new Error('Прогон ещё выполняется.'), { statusCode: 409 });
+  if (archiveType === 'report' && (run.reportReady === false || !existsSync(join(run.dir, 'html', 'index.html')))) throw missing();
+  const directory = join(run.dir, archiveType === 'report' ? 'html' : 'results');
   inside(run.dir, directory);
-  if (!existsSync(directory)) throw missing();
-  const sources = files(directory);
+  let traces = failedOnly ? failedTraces(run) : [];
+  if (failedOnly && !traces.length) throw missing();
+  const selected = new Set(traces.map(trace => trace.path));
+  let sources = existsSync(directory) ? files(directory).filter(file => !failedOnly || selected.has(relative(run.dir, file).split(sep).join('/'))) : [];
+  let archiveNames;
+  if (failedOnly && !sources.length && run.reportReady !== false && existsSync(join(run.dir, 'html', 'index.html'))) {
+    const entries = await validateHtml(run.dir);
+    traces = [];
+    sources = [];
+    archiveNames = [];
+    for (const file of entries.get('report.json').files) {
+      for (const test of entries.get(`${file.fileId}.json`).tests || []) {
+        if (!['unexpected', 'flaky'].includes(test.outcome)) continue;
+        for (const result of test.results || []) {
+          if (!['failed', 'timedOut', 'interrupted'].includes(result.status)) continue;
+          for (const attachment of result.attachments || []) {
+            if (attachment.name !== 'trace' || !/^data\/[a-f0-9]+\.zip$/.test(attachment.path)) continue;
+            const source = join(run.dir, 'html', attachment.path);
+            inside(join(run.dir, 'html', 'data'), source);
+            if (!existsSync(source)) continue;
+            const path = `test-${traces.length + 1}/trace.zip`;
+            sources.push(source);
+            archiveNames.push(path);
+            traces.push({ path, title: test.title, project: test.projectName || '', retry: result.retry || 0 });
+          }
+        }
+      }
+    }
+  } else {
+    traces = traces.filter(trace => sources.some(file => relative(run.dir, file).split(sep).join('/') === trace.path))
+      .map(trace => ({ ...trace, path: trace.path.slice('results/'.length) }));
+    archiveNames = sources.map(file => relative(directory, file).split(sep).join('/'));
+  }
   if (!sources.length) throw missing();
   const zip = new yazl.ZipFile();
   zip.on('error', error => zip.outputStream.destroy(error));
-  for (const file of sources) zip.addFile(file, relative(directory, file).split(sep).join('/'));
+  for (const [index, file] of sources.entries()) zip.addFile(file, archiveNames[index], failedOnly ? { compress: false } : {});
+  if (failedOnly) zip.addBuffer(Buffer.from(JSON.stringify({ format: 'scada-failed-traces', version: 1, run: id,
+    traces })), 'trace-bundle.json', { compress: false });
   zip.end();
   return zip.outputStream;
 }
 
 export function writeIndex(root) {
-  for (const name of ['index.html', 'app.css', 'app.js', 'catalog-ui.mjs', 'run-command.mjs', 'execution-ui.mjs', 'diagnostics-ui.mjs', 'storage-ui.mjs', 'connection-notice.mjs', 'run-summary.mjs']) {
+  for (const name of ['index.html', 'app.css', 'app.js', 'catalog-ui.mjs', 'run-command.mjs', 'execution-ui.mjs', 'diagnostics-ui.mjs', 'diagnostics-bundle.mjs', 'storage-ui.mjs', 'connection-notice.mjs', 'run-summary.mjs']) {
     const target = join(root, name);
     inside(root, target);
     const source = fileURLToPath(new URL(`./report-ui/${name}`, import.meta.url));
@@ -586,6 +636,9 @@ export default class HistoryReporter {
     });
     const status = result.status === 'failed' && test.expectedStatus === 'failed' ? 'passed'
       : result.status === 'passed' && test.expectedStatus === 'failed' ? 'failed' : result.status.toLowerCase();
+    if (['failed', 'timedout', 'interrupted'].includes(status)) {
+      entry.failedTraces = [...(entry.failedTraces || []), ...attachments.filter(file => file.name === 'trace').map(file => ({ path: file.path, retry: result.retry }))];
+    }
     Object.assign(entry, { status, retry: result.retry, duration: result.duration, errors: (result.errors || []).map(error => stripVTControlCharacters(error.message || error.value || 'Ошибка')), attachments });
     this.saveProgress();
   }

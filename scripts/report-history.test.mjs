@@ -261,8 +261,10 @@ test('Completed results survive interruption and retries replace the previous at
   const artifact = join(dir, 'results', 'снимок.png');
   mkdirSync(join(dir, 'results'));
   writeFileSync(artifact, 'image');
+  const trace = join(dir, 'results', 'trace.zip');
+  writeFileSync(trace, 'trace');
   reporter.onTestBegin(tests[0], { retry: 0 });
-  reporter.onTestEnd(tests[0], { status: 'failed', retry: 0, duration: 100, errors: [{ message: 'Первая попытка' }], attachments: [] });
+  reporter.onTestEnd(tests[0], { status: 'failed', retry: 0, duration: 100, errors: [{ message: 'Первая попытка' }], attachments: [{ name: 'trace', path: trace }] });
   reporter.onTestBegin(tests[0], { retry: 1 });
   reporter.onTestEnd(tests[0], { status: 'passed', retry: 1, duration: 50, errors: [], attachments: [{ name: 'Снимок', path: artifact }] });
   reporter.onTestBegin(tests[1], { retry: 0 });
@@ -271,6 +273,7 @@ test('Completed results survive interruption and retries replace the previous at
   assert.equal(saved.tests[0].retry, 1);
   assert.deepEqual(saved.tests[0].errors, []);
   assert.equal(saved.tests[0].duration, 50);
+  assert.deepEqual(saved.tests[0].failedTraces, [{ path: 'results/trace.zip', retry: 0 }]);
   recoverRuns(root);
   const state = historyState(root).runs[0];
   assert.equal(state.status, 'interrupted');

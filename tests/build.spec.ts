@@ -34,8 +34,11 @@ test('Просмотр пользователей онлайн', { tag: ['@acces
   await page.locator('#panel_right [title="Пользователи"]').click();
   await page.locator('#header_main .btn_add[onclick="os.users.info_connect();"]').click();
   await expect(page.locator('#count_connect_users')).toBeVisible();
-  await expect(page.locator('#panel_main2 tr[id^="tr_uid_"]')
-    .filter({ has: page.getByRole('cell', { name: currentUser(), exact: true }) }).first()).toBeVisible();
+  const online = page.locator('#panel_main2 #table_option:visible');
+  const ownSession = online.locator('tr').filter({
+    has: page.locator('td:first-child').getByText(currentUser(), { exact: true }),
+  });
+  await expect(ownSession.first()).toBeVisible();
   await page.locator('#header_main #undo_history_step').click();
   await expect(page.locator('#header_main > div:first-child')).toContainText('Пользователи');
 });

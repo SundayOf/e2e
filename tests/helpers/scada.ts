@@ -287,7 +287,9 @@ export async function setTagFormula(page: Page, name: string, formula: string) {
 export async function setTagValue(page: Page, name: string, value: boolean | number, timeout?: number) {
   const row = deviceTagRow(page, name);
   await requireOwned(page, row);
-  await row.locator('td[id^="v"]').click();
+  const displayed = row.locator('td[id^="v"]');
+  await expect(displayed, 'Получено начальное значение тега').toHaveText(/\S/, { timeout });
+  await displayed.click();
   const input = page.locator('#form_edit #value_tag');
   if (typeof value === 'boolean') {
     if (await input.isChecked() !== value) await input.locator('..').locator('span').click();
@@ -296,7 +298,6 @@ export async function setTagValue(page: Page, name: string, value: boolean | num
   } else await input.fill(String(value));
   await page.locator('#form_edit #btn_set_form_value_tag').click();
   await expect(page.locator('#form_edit')).toHaveCount(0);
-  const displayed = row.locator('td[id^="v"]');
   if (typeof value === 'boolean') {
     await expect(displayed).toHaveText(value ? 'True' : 'False');
   } else {

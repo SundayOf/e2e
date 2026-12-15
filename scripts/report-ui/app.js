@@ -53,10 +53,11 @@ function notice(text, error = false) {
 }
 
 async function request(path, data) {
+  const zip = data instanceof Blob;
   const options = data === undefined ? {} : {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Report-Token': state.token },
-    body: JSON.stringify(data),
+    headers: { 'Content-Type': zip ? 'application/zip' : 'application/json', 'X-Report-Token': state.token },
+    body: zip ? data : JSON.stringify(data),
   };
   const response = await fetch(`/api/${path}`, options);
   const result = await response.json();
@@ -146,6 +147,25 @@ function runCard(run) {
   heading.append(name, sectionTags(element, run.sections));
   main.append(heading, meta);
   const actions = element('div', undefined, 'run-actions');
+  if (run.failedTraceArchiveUrl || run.reportArchiveUrl) {
+    const download = button('Скачать отчёт', () => {
+      const choices = $('#report-download-options');
+      choices.replaceChildren();
+      for (const [label, url, suffix] of [
+        ['Только трейсы ошибок', run.failedTraceArchiveUrl, 'failed-traces'],
+        ['Полный HTML-отчёт', run.reportArchiveUrl, 'report'],
+      ]) {
+        if (!url) continue;
+        const link = element('a', label);
+        link.href = url;
+        link.download = `${run.id}-${suffix}.zip`;
+        choices.append(link);
+      }
+      $('#report-download').showModal();
+    });
+    download.dataset.focus = `${run.id}-download`;
+    actions.append(download);
+  }
   const pin = button(run.pinned ? 'Открепить' : 'Закрепить', async () => {
     await request('pin', { id: run.id, pinned: !run.pinned });
     await refresh();
@@ -349,6 +369,16 @@ window.addEventListener('pagehide', () => {
 window.addEventListener('pageshow', event => {
   if (event.persisted) { disposed = false; connect(); }
 });
-setupDiagnosticsUI({ element, button, notice });
+setupDiagnosticsUI({ element, button, notice, importReport: async file => {
+  if (!state) await refresh();
+  return request('diagnostics/report', file);
+} });
+
+$('#report-download').addEventListener('click', event => {
+  const dialog = event.currentTarget;
+  if (event.target !== dialog) return;
+  const bounds = dialog.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+});
 setupStorageUI();
 connect();

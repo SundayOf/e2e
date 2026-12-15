@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Тесты</title>
   <script>
-    if (/^#diagnostics\/trace\/[a-f0-9]{64}$/.test(location.hash)) {
+    if (/^#diagnostics\/(trace|report)\/[a-f0-9]{64}$/.test(location.hash)) {
       document.documentElement.classList.add('trace-restoring');
       try {
         const theme = localStorage.getItem('theme');
@@ -72,9 +72,13 @@
       <details id="execution-log" hidden><summary>Лог запуска</summary><pre id="runner-output" aria-label="Вывод запуска"></pre></details>
     </section>
   </section>
+  <dialog id="report-download" aria-labelledby="report-download-title">
+    <header><h2 id="report-download-title">Скачать отчёт</h2><button type="button" class="close" aria-label="Закрыть скачивание отчёта">×</button></header>
+    <div id="report-download-options"></div>
+  </dialog>
   <section id="diagnostics-view" hidden>
     <button type="button" id="diagnostics-drop">
-      <strong>Перетащите trace.zip</strong>
+      <strong>Перетащите trace.zip, пакет трейсов или ZIP HTML-отчёта</strong>
       <span class="hint">или нажмите, чтобы выбрать файл</span>
     </button>
     <input type="file" id="diagnostics-file" accept=".zip" hidden>
@@ -92,6 +96,10 @@
       </div>
     </dialog>
     <dialog id="diagnostics-viewer" aria-label="Просмотр trace"></dialog>
+    <dialog id="diagnostics-bundle" aria-labelledby="diagnostics-bundle-title">
+      <header><h2 id="diagnostics-bundle-title">Выберите трейс</h2><button type="button" class="close" aria-label="Закрыть список трейсов">×</button></header>
+      <ul id="diagnostics-bundle-list"></ul>
+    </dialog>
   </section>
   <section id="documentation-view" hidden>
     <h1 class="documentation-title">Документация</h1>

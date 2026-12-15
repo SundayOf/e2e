@@ -36,7 +36,7 @@ async function rows(page: Page, report: OwnReport, index: number) {
 
 test.use({ actionTimeout: 10_000, recoveryKinds: ['device', 'tag', 'report', 'report_tag', 'menu_item'] });
 
-test('Вкладки отчёта и фильтрация неопределённых значений', { tag: ['@reports', '@rpt07', '@base', '@case-0159'] }, async ({ page, onCleanup }, info) => {
+test('Вкладки отчёта и настройка неопределённых значений', { tag: ['@reports', '@rpt07', '@base', '@case-0159'] }, async ({ page, onCleanup }, info) => {
   test.setTimeout(150_000);
   await signIn(page);
   await ensureProject(page, projectName);
@@ -98,7 +98,6 @@ test('Вкладки отчёта и фильтрация неопределён
     await setGaps(false);
     const without = await sliceRows();
     await info.attach('Незарегистрированные значения', { body: JSON.stringify({ enabled: gaps, disabled: without }), contentType: 'application/json' });
-    // shortcut: Help не определяет фильтрацию частично пустой строки; проверять исключение после уточнения контракта.
     checkColumns(without);
     await setGaps(true);
     const restored = await sliceRows();
@@ -108,7 +107,7 @@ test('Вкладки отчёта и фильтрация неопределён
     evidence.push({ gaps, without, restored });
   });
   await info.attach('Строки вкладок', { body: JSON.stringify(evidence), contentType: 'application/json' });
-  await test.step('Снятая галка исключает пустые строки архивного разрыва одного тега', async () => {
+  await test.step('Галка не меняет срезы на фиксированном интервале с разрывом', async () => {
     for (const tag of report.tags.slice(1)) {
       await openReports(page);
       const loaded = page.waitForResponse(r => new URL(r.url()).pathname === `/edit_report_tags/${report.id}/` && r.ok());
@@ -136,9 +135,11 @@ test('Вкладки отчёта и фильтрация неопределён
     await openDeviceTree(page);
     await openDeviceTags(page, 'Устройство');
     const live = page.locator(`#table_option tr[rec_id="${report.tags[0].id}"] td[id^="v"]`);
+    await expect(live, 'Получено сохранённое значение перед записью Null').toHaveText('55');
     await live.click();
     await page.locator('#form_edit #value_tag').fill('');
     await page.locator('#form_edit #btn_set_form_value_tag').click();
+    await expect(page.locator('#form_edit')).toHaveCount(0);
     await expect(live).toHaveText('Null');
     // Удерживаем Null несколько секундных срезов, чтобы проверить разрыв вдали от границ.
     await page.waitForTimeout(5000);
@@ -202,13 +203,12 @@ test('Вкладки отчёта и фильтрация неопределён
     expect(includedGap.length, 'При включённой галке есть пустые строки внутри архивного разрыва').toBeGreaterThan(0);
     expect(includedGap.every(row => row[1] === '')).toBe(true);
     const excluded = await generate(false);
-    const remaining = excluded.filter(insideGap);
     await info.attach('Галка и подтверждённый архивный разрыв', { body: JSON.stringify({ before, gap, after, start, end, included, excluded }), contentType: 'application/json' });
-    if (remaining.length) {
-      const path = info.outputPath('Пустые строки при снятой галке.png');
+    if (JSON.stringify(excluded) !== JSON.stringify(included)) {
+      const path = info.outputPath('Различие срезов после переключения галки.png');
       await page.screenshot({ path });
-      await info.attach('Пустые строки при снятой галке', { path, contentType: 'image/png' });
+      await info.attach('Различие срезов после переключения галки', { path, contentType: 'image/png' });
     }
-    expect(remaining, 'UI-18: снятая галка должна исключить пустые строки подтверждённого архивного разрыва').toEqual([]);
+    expect(excluded, 'По уточнению разработчика галка действует только на архивные данные, срезы не меняются').toEqual(included);
   });
 });

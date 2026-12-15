@@ -1,9 +1,12 @@
-export function setupDiagnosticsUI({ element, button, notice }) {
+import { readTraceBundle } from './diagnostics-bundle.mjs';
+
+export function setupDiagnosticsUI({ element, button, notice, importReport }) {
   const zone = document.querySelector('#diagnostics-drop');
   const input = document.querySelector('#diagnostics-file');
   const list = document.querySelector('#diagnostics-recent');
   const empty = document.querySelector('#diagnostics-empty');
   const choice = document.querySelector('#diagnostics-choice');
+  const bundle = document.querySelector('#diagnostics-bundle');
   const viewerDialog = document.querySelector('#diagnostics-viewer');
   const pending = new Set();
   let database;
@@ -34,12 +37,31 @@ export function setupDiagnosticsUI({ element, button, notice }) {
     });
   }
 
-  function openViewer(file, newTab, id, navigate = true) {
+  function openViewer(file, newTab, id, navigate = true, kind = 'trace') {
     if (newTab) {
       const popup = window.open('about:blank', '_blank');
       if (popup) popup.document.documentElement.style.background = getComputedStyle(document.body).backgroundColor;
       else notice('Новая вкладка заблокирована. Выберите «В текущей вкладке».', true);
       return popup;
+    }
+    viewerDialog.setAttribute('aria-label', kind === 'report' ? 'Просмотр отчёта' : 'Просмотр trace');
+    if (kind === 'report') {
+      const frame = document.createElement('iframe');
+      frame.title = file.name;
+      frame.sandbox = 'allow-scripts allow-same-origin allow-downloads allow-popups';
+      const header = element('header', undefined, 'diagnostics-report-header');
+      header.append(element('span', file.name), button('Закрыть отчёт', () => { viewerDialog.close(); location.hash = '#diagnostics'; }));
+      viewerDialog.append(header, frame);
+      viewerDialog.showModal();
+      document.title = `${file.name} — HTML-отчёт`;
+      document.documentElement.classList.add('trace-restoring');
+      if (navigate) history.pushState(null, '', `#diagnostics/report/${id}`);
+      frame.addEventListener('load', () => { if (frame.src) finishLoading(); });
+      importReport(file).then(result => { if (frame.isConnected) frame.src = result.url; }).catch(error => {
+        if (!frame.isConnected) return;
+        viewerDialog.close(); finishLoading(); notice(error.message || 'Не удалось открыть HTML-отчёт.', true);
+      });
+      return true;
     }
     const frame = document.createElement('iframe');
     frame.title = file.name;
@@ -121,13 +143,13 @@ export function setupDiagnosticsUI({ element, button, notice }) {
     return true;
   }
 
-  function chooseViewer(file, id) {
+  function chooseViewer(file, id, kind) {
     document.querySelector('#diagnostics-choice-title').textContent = `Открыть ${file.name}`;
     choice.returnValue = '';
     return new Promise(resolve => {
       document.querySelector('#diagnostics-current').onclick = () => choice.close('current');
       document.querySelector('#diagnostics-new').onclick = () => choice.close('new');
-      choice.addEventListener('close', () => resolve(choice.returnValue ? openViewer(file, choice.returnValue === 'new', id) : false), { once: true });
+      choice.addEventListener('close', () => resolve(choice.returnValue ? openViewer(file, choice.returnValue === 'new', id, true, kind) : false), { once: true });
       choice.showModal();
     });
   }
@@ -162,38 +184,59 @@ export function setupDiagnosticsUI({ element, button, notice }) {
     let opened;
     try {
       notice('');
+      const traces = await readTraceBundle(file);
+      const kind = traces?.report ? 'report' : 'trace';
+      if (Array.isArray(traces)) {
+        file = await new Promise(resolve => {
+          let selected;
+          document.querySelector('#diagnostics-bundle-list').replaceChildren(...traces.map(trace => {
+            const row = element('li');
+            row.append(button(`${trace.title} · ${trace.project || 'Тест'} · попытка ${trace.retry + 1}`, () => {
+              selected = trace.file;
+              bundle.close();
+            }));
+            return row;
+          }));
+          bundle.addEventListener('close', () => resolve(selected), { once: true });
+          bundle.showModal();
+        });
+        if (!file) return;
+        id = undefined;
+      }
       if (!id) {
         const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
         id = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
       }
-      opened = await chooseViewer(file, id);
+      opened = await chooseViewer(file, id, kind);
       if (!opened) return;
-      await storage('put', { id, file, openedAt: Date.now() });
-      if (opened !== true) opened.location.replace(`${location.pathname}#diagnostics/trace/${id}`);
+      await storage('put', { id, file, kind, openedAt: Date.now() });
+      if (opened !== true) opened.location.replace(`${location.pathname}#diagnostics/${kind}/${id}`);
       await renderRecent();
     } catch {
       if (opened && opened !== true) opened.close();
-      notice(opened === true ? 'Trace открыт, но браузер не сохранил его в недавних.' : 'Не удалось сохранить файл для открытия trace.', true);
+      notice(opened === true ? 'Файл открыт, но браузер не сохранил его в недавних.' : 'Не удалось открыть файл. Выберите trace.zip, пакет трейсов или ZIP HTML-отчёта.', true);
     } finally { reading = false; zone.disabled = false; }
   }
 
   viewerDialog.addEventListener('close', () => {
     viewerDialog.querySelector('iframe')?.remove();
+    viewerDialog.querySelector('.diagnostics-report-header')?.remove();
     document.title = title;
     finishLoading();
   });
   viewerDialog.addEventListener('cancel', event => event.preventDefault());
   async function restoreViewer() {
     const hash = location.hash;
-    const match = hash.match(/^#diagnostics\/trace\/([a-f0-9]{64})$/);
+    const match = hash.match(/^#diagnostics\/(trace|report)\/([a-f0-9]{64})$/);
     if (viewerDialog.open) viewerDialog.close();
     if (choice.open) choice.close();
+    if (bundle.open) bundle.close();
     if (!match) { finishLoading(); return; }
     document.documentElement.classList.add('trace-restoring');
     try {
-      const entry = await storage('get', match[1]);
+      const entry = await storage('get', match[2]);
       if (location.hash !== hash) return;
-      if (entry) openViewer(entry.file, false, entry.id, false);
+      if (entry) openViewer(entry.file, false, entry.id, false, match[1]);
       else { finishLoading(); notice('Файл больше не сохранён в этом браузере.', true); }
     } catch { finishLoading(); notice('Не удалось открыть сохранённый trace.', true); }
   }

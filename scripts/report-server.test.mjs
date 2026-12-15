@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
+import { get } from 'node:http';
 import { setTimeout } from 'node:timers/promises';
 import { createReportServer } from './report-server.mjs';
 import { acquireLock } from './report-history.mjs';
+import { readTraceBundle } from './report-ui/diagnostics-bundle.mjs';
 
 async function fixture(t, runner) {
   const root = mkdtempSync(join(tmpdir(), 'report-api-'));
@@ -34,6 +36,46 @@ function seed(root, n) {
   writeFileSync(join(dir, 'html', 'index.html'), '<h1>Отчёт</h1>');
   return { id, dir };
 }
+
+test('Imported HTML reports serve attachments on a separate origin and reject unsafe ZIPs', async t => {
+  const { base, state } = await fixture(t);
+  const { yazl } = createRequire(import.meta.url)('playwright-core/lib/utilsBundle');
+  async function archive(prefix = '', unsafe = false) {
+    const zip = new yazl.ZipFile();
+    zip.addBuffer(Buffer.from('<template id="playwrightReportBase64"></template>'), `${prefix}index.html`);
+    zip.addBuffer(Buffer.from('attachment'), `${prefix}data/file.txt`, unsafe ? { mode: 0o120777 } : {});
+    const chunks = [];
+    const done = new Promise(resolve => { zip.outputStream.on('data', chunk => chunks.push(chunk)); zip.outputStream.on('end', resolve); });
+    zip.end(); await done;
+    return Buffer.concat(chunks);
+  }
+  const upload = (body, headers = {}) => fetch(`${base}/api/diagnostics/report`, {
+    method: 'POST', headers: { Origin: base, 'X-Report-Token': state.token, 'Content-Type': 'application/zip', ...headers }, body,
+  });
+  const body = await archive();
+  assert.equal((await upload(body, { 'X-Report-Token': 'wrong' })).status, 403);
+  assert.equal((await upload(body, { Origin: 'http://example.com' })).status, 403);
+  for (const prefix of ['', 'report/']) {
+    const zip = await archive(prefix);
+    assert.deepEqual(await readTraceBundle(new Blob([zip])), { report: true });
+    const imported = await upload(zip);
+    assert.equal(imported.status, 200);
+    const { url } = await imported.json();
+    assert.notEqual(new URL(url).origin, base);
+    const html = await fetch(url);
+    assert.equal(html.status, 200);
+    assert.match(html.headers.get('content-security-policy'), /connect-src 'self'/);
+    assert.match(await html.text(), /playwrightReportBase64/);
+    assert.equal(await (await fetch(new URL('data/file.txt', url))).text(), 'attachment');
+    assert.equal((await fetch(new URL('/api/state', url))).status, 404);
+    assert.equal((await fetch(new URL('%2e%2e%2findex.html', url))).status, 404);
+    assert.equal((await fetch(url, { method: 'POST' })).status, 405);
+    assert.equal(await new Promise((resolve, reject) => get(url, { headers: { Host: 'example.com' } }, response => { response.resume(); resolve(response.statusCode); }).on('error', reject)), 403);
+    assert.deepEqual(await (await upload(zip)).json(), { url });
+  }
+  assert.equal((await upload(Buffer.from('not a zip'))).status, 400);
+  assert.equal((await upload(await archive('', true))).status, 400);
+});
 
 test('The launcher exposes role catalogs and requires authorized starts', async t => {
   const starts = [];
@@ -117,6 +159,90 @@ test('Managed raw artifacts have safe downloads, a local trace viewer and a stre
   assert.notEqual((await fetch(`${base}/runs/${run.id}/artifacts/%2e%2e%2frun.json`)).status, 200);
   assert.notEqual((await fetch(`${base}/trace/%2e%2e%2fpackage.json`)).status, 200);
   assert.equal((await fetch(`${base}/runs/20261114T000000000Z-ffffffff/artifacts.zip`)).status, 404);
+});
+
+test('Failed trace bundles include retries and timeouts, exclude passed tests and open locally', async t => {
+  const { root, base } = await fixture(t);
+  const run = seed(root, 11);
+  const paths = ['first/trace.zip', 'first-retry1/trace.zip', 'timeout/trace.zip', 'passed/trace.zip'];
+  for (const path of paths) {
+    mkdirSync(join(run.dir, 'results', path, '..'), { recursive: true });
+    writeFileSync(join(run.dir, 'results', path), path);
+  }
+  const attachment = path => ({ name: 'trace', path: `results/${path}` });
+  const manifest = { managedBy: 'scada-playwright-html-v1', id: run.id, started: 11, status: 'failed', tests: [
+    { id: 'one', title: 'Первый', project: 'user', status: 'passed', attachments: [],
+      failedTraces: paths.slice(0, 2).map((path, retry) => ({ path: `results/${path}`, retry })) },
+    { id: 'two', title: 'Таймаут', status: 'timedout', attachments: [attachment(paths[2])] },
+    { id: 'three', title: 'Пройден', status: 'passed', attachments: [attachment(paths[3])] },
+  ] };
+  writeFileSync(join(run.dir, 'run.json'), JSON.stringify(manifest));
+  const state = await (await fetch(`${base}/api/state`)).json();
+  const link = state.runs.find(item => item.id === run.id).failedTraceArchiveUrl;
+  assert.equal(link, `/runs/${run.id}/failed-traces.zip`);
+  const response = await fetch(`${base}${link}`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-disposition'), /failed-traces.zip/);
+  const file = new File([await response.arrayBuffer()], 'errors.zip');
+  const traces = await readTraceBundle(file);
+  assert.deepEqual(traces.map(trace => [trace.title, trace.retry, trace.path]), [
+    ['Первый', 0, paths[0]], ['Первый', 1, paths[1]], ['Таймаут', 0, paths[2]],
+  ]);
+  for (const trace of traces) assert.equal(await trace.file.text(), trace.path);
+  assert.equal(existsSync(join(run.dir, 'failed-traces.zip')), false);
+  writeFileSync(join(run.dir, 'run.json'), JSON.stringify({ ...manifest, status: 'running' }));
+  assert.equal((await fetch(`${base}${link}`)).status, 409);
+  writeFileSync(join(run.dir, 'run.json'), JSON.stringify({ ...manifest, status: 'passed', tests: [manifest.tests[2]] }));
+  assert.equal((await fetch(`${base}${link}`)).status, 404);
+});
+
+test('The bundle reader rejects malformed and unsupported packages and recognizes ordinary traces', async () => {
+  const { yazl } = createRequire(import.meta.url)('playwright-core/lib/utilsBundle');
+  async function archive(manifest, compress = false) {
+    const zip = new yazl.ZipFile();
+    if (manifest) zip.addBuffer(Buffer.from(JSON.stringify(manifest)), 'trace-bundle.json', { compress });
+    zip.addBuffer(Buffer.from('trace'), 'one/trace.zip', { compress: false });
+    zip.end();
+    const chunks = [];
+    for await (const chunk of zip.outputStream) chunks.push(chunk);
+    return new File(chunks, 'bundle.zip');
+  }
+  assert.equal(await readTraceBundle(await archive()), null);
+  await assert.rejects(readTraceBundle(new File(['broken'], 'bundle.zip')));
+  const valid = { format: 'scada-failed-traces', version: 1, traces: [{ title: 'Тест', project: 'user', retry: 0, path: 'one/trace.zip' }] };
+  for (const manifest of [
+    { ...valid, version: 2 }, { ...valid, traces: [] },
+    { ...valid, traces: [{ ...valid.traces[0], path: '../trace.zip' }] },
+    { ...valid, traces: [{ ...valid.traces[0], path: 'missing.zip' }] },
+    { ...valid, traces: [valid.traces[0], valid.traces[0]] },
+  ]) await assert.rejects(readTraceBundle(await archive(manifest)));
+  await assert.rejects(readTraceBundle(await archive(valid, true)));
+});
+
+test('A complete HTML report downloads for a passed run without exposing its manifest', async t => {
+  const { root, base } = await fixture(t);
+  const run = seed(root, 12);
+  mkdirSync(join(run.dir, 'html', 'data'));
+  writeFileSync(join(run.dir, 'html', 'data', 'a1.zip'), 'trace');
+  const state = await (await fetch(`${base}/api/state`)).json();
+  const item = state.runs.find(item => item.id === run.id);
+  assert.equal(item.failedTraceArchiveUrl, null);
+  assert.equal(item.reportArchiveUrl, `/runs/${run.id}/report.zip`);
+  const response = await fetch(`${base}${item.reportArchiveUrl}`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-disposition'), /-report.zip/);
+  const { yauzl } = createRequire(import.meta.url)('playwright-core/lib/utilsBundle');
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const zip = await new Promise((accept, reject) => yauzl.fromBuffer(bytes, { lazyEntries: true }, (error, reader) => error ? reject(error) : accept(reader)));
+  const names = [];
+  await new Promise((accept, reject) => {
+    zip.on('entry', entry => { names.push(entry.fileName); zip.readEntry(); });
+    zip.on('error', reject);
+    zip.on('end', accept);
+    zip.readEntry();
+  });
+  assert.deepEqual(names.sort(), ['data/a1.zip', 'index.html']);
+  assert.equal(existsSync(join(run.dir, 'report.zip')), false);
 });
 
 test('The API saves settings and requires a current cleanup preview', async t => {

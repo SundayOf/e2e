@@ -205,17 +205,13 @@ export async function getAlarmPanelVisibility(page: Page) {
 async function setProjectPanelVisibility(page: Page, enabled: boolean, column: 2 | 3) {
   const { form, cell, open } = await openProjectPanelOption(page, column);
   const original = await cell.evaluate(el => el.classList.contains('check'));
-  const decoratedCheck = await cell.getAttribute('class') === 'check tbl';
   if (original === enabled) {
     await form.locator('#form_cancel').click();
     return original;
   }
   await cell.click();
-  // UI сравнивает className с "check": сохранённый "check tbl" требует второго клика для снятия.
-  if (!enabled && decoratedCheck) {
-    await expect(cell).toHaveClass('check');
-    await cell.click();
-  }
+  // Старый обработчик иногда оставляет check после первого клика; новый сразу снимает галку.
+  if (!enabled && await cell.evaluate(el => el.classList.contains('check'))) await cell.click();
   if (enabled) await expect(cell).toHaveClass(/\bcheck\b/);
   else await expect(cell).not.toHaveClass(/\bcheck\b/);
   const saved = page.waitForResponse(r => new URL(r.url()).pathname === '/save_option_projects/' && r.ok(), { timeout: 10_000 });

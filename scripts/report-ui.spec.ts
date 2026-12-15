@@ -2,6 +2,8 @@ import { expect, test, type Browser, type Page, type Route, type WebSocketRoute 
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
 import type { Server } from 'node:http';
 
 let root: string;
@@ -1066,6 +1068,138 @@ test('A diagnostic-only run opens its trace and downloads its remaining files', 
   expect(download.suggestedFilename()).toBe(`${id}-artifacts.zip`);
 });
 
+test('Failed traces download together and open from a dropped bundle', async ({ page, browser }) => {
+  const id = '20261214T000000000Z-00000001';
+  const directory = join(root, 'runs', id);
+  const trace = join(directory, 'results', 'first', 'trace.zip');
+  const retry = join(directory, 'results', 'first-retry1', 'trace.zip');
+  for (const path of [trace, retry]) {
+    mkdirSync(join(path, '..'), { recursive: true });
+    await recordTrace(browser, path);
+  }
+  writeFileSync(join(directory, 'run.json'), JSON.stringify({ managedBy: 'scada-playwright-html-v1', id,
+    started: Date.now(), ended: Date.now(), status: 'failed', name: 'Проверка отчёта', total: 1,
+    tests: [{ id: 'one', title: 'Сохранение отчёта', project: 'user', status: 'failed', attachments: [],
+      failedTraces: [{ path: 'results/first/trace.zip', retry: 0 }, { path: 'results/first-retry1/trace.zip', retry: 1 }] }],
+  }));
+  const { yazl } = createRequire(resolve('package.json'))('playwright-core/lib/utilsBundle');
+  const report = new yazl.ZipFile();
+  report.addBuffer(Buffer.from(JSON.stringify({ files: [{ fileId: 'one' }] })), 'report.json');
+  report.addBuffer(Buffer.from(JSON.stringify({ tests: [{ title: 'Сохранение отчёта', projectName: 'user', outcome: 'unexpected',
+    results: [0, 1].map(retry => ({ status: 'failed', retry, attachments: [{ name: 'trace', path: `data/a${retry}.zip` }] })) }] })), 'one.json');
+  const chunks: Buffer[] = [];
+  const ready = new Promise<void>(resolve => { report.outputStream.on('data', (chunk: Buffer) => chunks.push(chunk)); report.outputStream.on('end', resolve); });
+  report.end();
+  await ready;
+  mkdirSync(join(directory, 'html', 'data'), { recursive: true });
+  writeFileSync(join(directory, 'html', 'data', 'a0.zip'), readFileSync(trace));
+  writeFileSync(join(directory, 'html', 'data', 'a1.zip'), readFileSync(retry));
+  writeFileSync(join(directory, 'html', 'index.html'), `<template id="playwrightReportBase64">data:application/zip;base64,${Buffer.concat(chunks).toString('base64')}</template>`);
+  rmSync(join(directory, 'results'), { recursive: true });
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(url);
+  await page.locator(`[data-id="${id}"]`).getByRole('button', { name: 'Скачать отчёт', exact: true }).click();
+  const downloadDialog = page.locator('#report-download');
+  await downloadDialog.locator('h2').click();
+  await expect(downloadDialog).toBeVisible();
+  await page.mouse.click(8, 8);
+  await expect(downloadDialog).not.toBeVisible();
+  await page.locator(`[data-id="${id}"]`).getByRole('button', { name: 'Скачать отчёт', exact: true }).click();
+  const fullDownloadEvent = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Полный HTML-отчёт', exact: true }).click();
+  const fullDownload = await fullDownloadEvent;
+  expect(await fullDownload.failure()).toBeNull();
+  expect(fullDownload.suggestedFilename()).toBe(`${id}-report.zip`);
+  const downloadEvent = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Только трейсы ошибок', exact: true }).click();
+  const download = await downloadEvent;
+  expect(await download.failure()).toBeNull();
+  expect(download.suggestedFilename()).toBe(`${id}-failed-traces.zip`);
+  const path = await download.path();
+  if (!path) throw new Error('Bundle not downloaded');
+  await page.goto(`${url}/#diagnostics`);
+  const transfer = await page.evaluateHandle(bytes => {
+    const data = new DataTransfer();
+    data.items.add(new File([new Uint8Array(bytes)], 'errors.zip', { type: 'application/zip' }));
+    return data;
+  }, [...readFileSync(path)]);
+  const uploads: string[] = [];
+  page.on('request', request => { if (request.method() === 'POST') uploads.push(request.url()); });
+  await page.locator('#diagnostics-drop').dispatchEvent('drop', { dataTransfer: transfer });
+  const choices = page.getByRole('dialog', { name: 'Выберите трейс', exact: true });
+  await expect(choices.locator('li')).toHaveCount(2);
+  await choices.getByRole('button', { name: 'Сохранение отчёта · user · попытка 2', exact: true }).click();
+  const loaded = page.waitForResponse(response => response.url().includes('/trace/contexts?') && response.status() === 200);
+  await page.getByRole('button', { name: 'В текущей вкладке', exact: true }).click();
+  expect(await (await loaded).json()).toBeTruthy();
+  await expect(page.frameLocator('#diagnostics-viewer iframe').getByText('Could not load trace', { exact: false })).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveClass(/trace-restoring/);
+  await page.goBack();
+  await expect(page.locator('#diagnostics-recent .diagnostics-name')).toHaveText('test-2/trace.zip');
+  expect(uploads).toEqual([]);
+  expect(errors).toEqual([]);
+  await transfer.dispose();
+});
+
+test('Diagnostics opens a complete HTML report with screenshots and traces', async ({ page }) => {
+  test.setTimeout(90000);
+  const id = '20261215T000000000Z-00000001';
+  const directory = join(root, 'runs', id);
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(join(directory, 'preview.spec.cjs'), `
+    const { test, expect } = require('@playwright/test');
+    test('Просмотр отчёта', async ({ page }) => {
+      await page.setContent('<h1>Проверка вложений</h1>');
+      expect(1).toBe(2);
+    });
+  `);
+  const config = join(directory, 'preview.config.cjs');
+  writeFileSync(config, `module.exports = {
+    testDir: '.', testMatch: 'preview.spec.cjs', outputDir: 'results',
+    reporter: [['html', { outputFolder: 'html', open: 'never' }]],
+    use: { channel: 'chrome', trace: 'retain-on-failure', screenshot: 'only-on-failure', launchOptions: { args: ['--window-position=40,20'] } }
+  };`);
+  const result = spawnSync(process.execPath, [createRequire(resolve('package.json')).resolve('@playwright/test/cli'), 'test', '--config', config, '--headed', '--workers=1'], { encoding: 'utf8', timeout: 45000 });
+  expect(result.error).toBeUndefined();
+  expect(result.status, result.stdout + result.stderr).toBe(1);
+  writeFileSync(join(directory, 'run.json'), JSON.stringify({ managedBy: 'scada-playwright-html-v1', id, started: Date.now(), status: 'failed', total: 1 }));
+  await page.goto(url);
+  await page.locator(`[data-id="${id}"]`).getByRole('button', { name: 'Скачать отчёт', exact: true }).click();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Полный HTML-отчёт', exact: true }).click();
+  const download = await downloading;
+  const path = await download.path();
+  if (!path) throw new Error('Report not downloaded');
+  await page.goto(`${url}/#diagnostics`);
+  const transfer = await page.evaluateHandle(bytes => {
+    const data = new DataTransfer();
+    data.items.add(new File([new Uint8Array(bytes)], 'report.zip', { type: 'application/zip' }));
+    return data;
+  }, [...readFileSync(path)]);
+  await page.locator('#diagnostics-drop').dispatchEvent('drop', { dataTransfer: transfer });
+  await page.getByRole('button', { name: 'В текущей вкладке', exact: true }).click();
+  const report = page.frameLocator('#diagnostics-viewer iframe');
+  await report.getByRole('link', { name: 'Просмотр отчёта', exact: true }).click();
+  const screenshot = report.locator('img[src*="/data/"][src$=".png"]').first();
+  await expect(screenshot).toBeVisible();
+  await expect.poll(() => screenshot.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  expect(await report.locator('body').evaluate(() => { try { void parent.document; return false; } catch { return true; } })).toBe(true);
+  await report.getByRole('link', { name: 'View Trace', exact: true }).click();
+  await expect(report.getByText('Set content', { exact: true })).toBeVisible();
+  await expect(report.getByText('Could not load trace', { exact: false })).toHaveCount(0);
+  await page.reload();
+  await expect(report.getByRole('link', { name: 'Просмотр отчёта', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Закрыть отчёт', exact: true }).click();
+  await page.locator('#diagnostics-recent .diagnostics-open').click();
+  const popupOpened = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'В новой вкладке', exact: true }).click();
+  const popup = await popupOpened;
+  try { await expect(popup.frameLocator('#diagnostics-viewer iframe').getByRole('link', { name: 'Просмотр отчёта', exact: true })).toBeVisible(); }
+  finally { await popup.close(); }
+  await transfer.dispose();
+});
+
 test('Diagnostics opens local traces and remembers one copy across reloads', async ({ page, browser }) => {
   const file = join(root, 'received.zip');
   await recordTrace(browser, file);
@@ -1192,10 +1326,9 @@ test('Diagnostics opens local traces and remembers one copy across reloads', asy
   await page.reload();
   await expect(page.locator('#diagnostics-recent > li')).toHaveCount(0);
   await page.locator('#diagnostics-file').setInputFiles({ name: 'invalid.zip', mimeType: 'application/zip', buffer: Buffer.from('invalid archive') });
-  await page.getByRole('button', { name: 'В текущей вкладке', exact: true }).click();
-  await expect(page.frameLocator('#diagnostics-viewer iframe').locator('.processing-error')).not.toHaveText('');
+  await expect(page.locator('#notice')).toContainText('Не удалось открыть файл');
+  await expect(page.locator('#diagnostics-choice')).not.toBeVisible();
   await expect(page.locator('html')).not.toHaveClass(/trace-restoring/);
-  await page.goBack();
   await expect(page.locator('#diagnostics-viewer')).not.toBeVisible();
   await page.context().route('**/trace/index.html', route => route.fulfill({ contentType: 'text/html', body: '<script>window.loads=0;window.postMessage=data=>{if(data.method==="load")window.loads++}</script>' }));
   await page.locator('#diagnostics-file').setInputFiles(file);

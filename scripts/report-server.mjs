@@ -8,6 +8,7 @@ import { acquireLock, createArtifactArchive, deleteRuns, historyStateAsync, insi
 import { createTestRunner } from './test-runner.mjs';
 import { attachReportUpdates } from './report-updates.mjs';
 import { createStorageManager } from './report-storage.mjs';
+import { createReportPreview, reportUploadLimit } from './report-preview.mjs';
 
 const viewerRoot = join(dirname(createRequire(import.meta.url).resolve('playwright-core')), 'lib/vite/traceViewer');
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.zip': 'application/zip', '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
@@ -43,6 +44,7 @@ export function createReportServer({ root = resolve('reports/history'), runner =
   let closed = false;
   let updates;
   let storage;
+  const reportPreview = createReportPreview();
   async function loadDocumentation() {
     if (documentsPending) return documentsPending;
     documentsPending = (async () => {
@@ -113,6 +115,17 @@ export function createReportServer({ root = resolve('reports/history'), runner =
         return;
       }
       if (url.pathname.startsWith('/api/')) {
+        if (url.pathname === '/api/diagnostics/report') {
+          if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается.' });
+          if (request.headers.origin !== `http://${host}` || request.headers['x-report-token'] !== sessionToken || request.headers['content-type'] !== 'application/zip') return json(403, { error: 'Запрос отклонён. Обновите страницу.' });
+          const chunks = []; let bytes = 0;
+          for await (const chunk of request) {
+            bytes += chunk.length;
+            if (bytes > reportUploadLimit) return json(413, { error: 'ZIP отчёта больше 256 МиБ.' });
+            chunks.push(chunk);
+          }
+          return json(200, await reportPreview.add(Buffer.concat(chunks)));
+        }
         if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается.' });
         if (request.headers.origin !== `http://${host}` || request.headers['x-report-token'] !== sessionToken || request.headers['content-type'] !== 'application/json') return json(403, { error: 'Запрос отклонён. Обновите страницу.' });
         const data = await body(request);
@@ -145,12 +158,12 @@ export function createReportServer({ root = resolve('reports/history'), runner =
         return;
       }
       if (!['GET', 'HEAD'].includes(request.method)) return json(405, { error: 'Метод не поддерживается.' });
-      const archiveRoute = url.pathname.match(/^\/runs\/(\d{8}T\d{9}Z-[a-f0-9]{8})\/artifacts\.zip$/);
+      const archiveRoute = url.pathname.match(/^\/runs\/(\d{8}T\d{9}Z-[a-f0-9]{8})\/(artifacts|failed-traces|report)\.zip$/);
       if (archiveRoute) {
-        const stream = createArtifactArchive(root, archiveRoute[1]);
+        const stream = await createArtifactArchive(root, archiveRoute[1], archiveRoute[2]);
         stream.on('error', () => response.destroy());
         response.on('close', () => stream.destroy());
-        response.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${archiveRoute[1]}-artifacts.zip"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+        response.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${archiveRoute[1]}-${archiveRoute[2]}.zip"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
         if (request.method === 'HEAD') { stream.destroy(); response.end(); }
         else stream.pipe(response);
         return;
@@ -158,7 +171,7 @@ export function createReportServer({ root = resolve('reports/history'), runner =
       let file;
       let fileRoot = root;
       let rawAttachment = false;
-      if (['/', '/index.html', '/app.css', '/app.js', '/storage-ui.mjs', '/connection-notice.mjs', '/catalog-ui.mjs', '/run-command.mjs', '/execution-ui.mjs', '/diagnostics-ui.mjs', '/run-summary.mjs'].includes(url.pathname)) {
+      if (['/', '/index.html', '/app.css', '/app.js', '/storage-ui.mjs', '/connection-notice.mjs', '/catalog-ui.mjs', '/run-command.mjs', '/execution-ui.mjs', '/diagnostics-ui.mjs', '/diagnostics-bundle.mjs', '/run-summary.mjs'].includes(url.pathname)) {
         file = join(root, url.pathname === '/' ? 'index.html' : url.pathname.slice(1));
       } else {
         const pathname = decodeURIComponent(url.pathname);
@@ -225,6 +238,7 @@ export function createReportServer({ root = resolve('reports/history'), runner =
     for (const watcher of watchers) watcher.on('error', updates.error);
   }
   server.on('close', () => {
+    reportPreview.close();
     closed = true;
     storage.close();
     clearTimeout(documentTimer);

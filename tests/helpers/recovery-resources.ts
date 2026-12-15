@@ -1,5 +1,12 @@
 import type { RecoveryResource, ResourceKind, ResourceMetadata } from './recovery-journal';
 
+// Файлы, шрифты, шаблоны и учётные записи проверяются отдельно.
+export const projectResourceKinds = new Set<ResourceKind>([
+  'device', 'device_group', 'tag', 'alarm', 'mnemonic', 'main_trend', 'menu_item', 'linker',
+  'map', 'map_object', 'map_point', 'camera', 'table_tags', 'table_tag', 'section_trend', 'trend',
+  'report', 'report_tag', 'planner', 'link_tag_value', 'mark_tag',
+]);
+
 export const resourceKeys: Record<ResourceKind, string> = {
   device: 'node_id', device_group: 'node_id', tag: 'tag_id', alarm: 'alarm_id', mnemonic: 'mnemonic_id',
   main_trend: 'main_trend_id', menu_item: 'item_id', file_item: 'item_id', linker: 'linker_id', map: 'map_id',

@@ -22,7 +22,7 @@ test('Cleanup runs after timeout and continues after an error', () => {
   `);
   writeFileSync(resolve(directory, 'probe.spec.ts'), `
     import { test, expect } from ${JSON.stringify(fixture)};
-    import { requireOwned, saveOwned } from ${JSON.stringify(ownership)};
+    import { requireOwned, saveOwned, rememberCreated } from ${JSON.stringify(ownership)};
     import { deleteTag, ensureVirtualDevice, ensureVirtualTag, setTagFormula, setTagValue } from ${JSON.stringify(scada)};
     import { existsSync, writeFileSync } from 'node:fs';
     test('Intentional timeout', async ({ page, onCleanup }) => {
@@ -106,6 +106,28 @@ test('Cleanup runs after timeout and continues after an error', () => {
       await expect(page.locator('td.delete')).not.toHaveAttribute('data-clicked');
       await expect(page.locator('tr[rec_id]')).toHaveAttribute('rec_id', foreignId);
     });
+    test('Запись ждёт начальное значение, включая ноль и False', async ({ page }) => {
+      for (const boolean of [false, true]) {
+        const id = rememberCreated(page, boolean ? '8'.repeat(32) : '7'.repeat(32));
+        await page.setContent('<table id="table_option"><tr rec_id="' + id + '"><td></td><td></td><td>Тег</td><td id="v' + id + '"></td></tr></table>');
+        await page.evaluate(({ id, boolean }) => {
+          const cell = document.getElementById('v' + id)!;
+          cell.onclick = () => {
+            if (!cell.textContent.trim()) { document.body.dataset.early = 'true'; return; }
+            const form = document.createElement('div');
+            form.id = 'form_edit';
+            form.innerHTML = '<div><input id="value_tag" type="' + (boolean ? 'checkbox' : 'text') + '"><span>Переключить</span></div><button id="btn_set_form_value_tag">Ок</button>';
+            document.body.append(form);
+            const input = form.querySelector('input')!;
+            form.querySelector('span')!.onclick = () => { input.checked = !input.checked; };
+            form.querySelector('button')!.onclick = () => { cell.textContent = boolean ? (input.checked ? 'True' : 'False') : input.value; form.remove(); };
+          };
+          setTimeout(() => { cell.textContent = boolean ? 'False' : '0'; }, 600);
+        }, { id, boolean });
+        await setTagValue(page, 'Тег', boolean ? true : 11);
+        await expect(page.locator('body')).not.toHaveAttribute('data-early');
+      }
+    });
   `);
   const cli = createRequire(import.meta.url).resolve('@playwright/test/cli');
   const run = spawnSync(process.execPath, [cli, 'test', '--config', resolve(directory, 'playwright.config.ts'), '--headed'], {
@@ -116,7 +138,7 @@ test('Cleanup runs after timeout and continues after an error', () => {
   assert.equal(run.status, 1, run.stdout + run.stderr);
   const results = JSON.parse(readFileSync(report, 'utf8'));
   const statuses = results.suites.flatMap(s => s.specs).flatMap(s => s.tests).map(t => t.results[0].status);
-  assert.deepEqual(statuses, ['timedOut', 'passed', 'failed', 'passed']);
+  assert.deepEqual(statuses, ['timedOut', 'passed', 'failed', 'passed', 'passed']);
   assert.ok(existsSync(marker));
   assert.ok(existsSync(continued), 'Остальные действия очистки выполняются после ошибки');
 });

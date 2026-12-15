@@ -11,7 +11,9 @@
     "report:pin": "node scripts/report-history.mjs pin",
     "report:unpin": "node scripts/report-history.mjs unpin",
     "report:prune": "node scripts/report-history.mjs prune",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "environment:check": "playwright test --config scripts/environment-check.config.ts --project environment-check --headed --workers=1",
+    "environment:prepare": "playwright test --config scripts/environment-check.config.ts --project environment-prepare --headed --workers=1"
   },
   "devDependencies": {
     "@playwright/test": "1.64.0",
