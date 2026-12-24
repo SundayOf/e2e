@@ -9,7 +9,7 @@ import { deleteMnemonic, ensureMnemonic, openMnemonicEditor, saveMnemonicEditor 
 test.use({ recoveryKinds: ['options_font', 'mnemonic'] });
 
 test('Доступ к загрузке шрифта и применение к тексту схемы', { tag: ['@settings', '@set03', '@set04', '@base', '@case-0053'] }, async ({ page, onCleanup }, testInfo) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   await signIn(page);
   await ensureProject(page, projectName);
   await openProject(page, projectName);

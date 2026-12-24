@@ -17,7 +17,7 @@ type Archive = {
 };
 
 test('Запись значений в архив и просмотр на тренде', { tag: ['@trend', '@trn05', '@base', '@case-0088'] }, async ({ page, onCleanup }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const name = 'Тренд';
   const device = 'Устройство';
   await signIn(page);

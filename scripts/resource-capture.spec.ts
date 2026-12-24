@@ -114,6 +114,48 @@ for (const kind of ['tag', 'map_point'] as const) for (const missingStatus of [4
   }
 });
 
+for (const missingStatus of [403, 404]) test(`Missing project contents ${missingStatus} requires proof that the project was deleted`, async ({ browser }) => {
+  const projectId = '2'.repeat(32);
+  let present = false;
+  const server = createServer((request, response) => {
+    if (request.url === '/edit_projects/') response.end(`<table id="table_option">${present ? `<tr rec_id="${projectId}"></tr>` : ''}</table>`);
+    else { response.statusCode = missingStatus; response.end('Missing'); }
+  });
+  await new Promise<void>(accept => server.listen(0, '127.0.0.1', accept));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Missing server port');
+  const context = await browser.newContext();
+  try {
+    await context.newPage();
+    const read = () => resourceRows(context, `http://127.0.0.1:${address.port}`, { kind: 'tag', parent: '1'.repeat(32), projectId });
+    expect(await read()).toEqual([]);
+    present = true;
+    await expect(read()).rejects.toThrow(String(missingStatus));
+  } finally {
+    await context.close();
+    await new Promise<void>((accept, reject) => server.close(error => error ? reject(error) : accept()));
+  }
+});
+
+test('Global project list is read without a deleted project context', async ({ browser }) => {
+  const projectId = '2'.repeat(32);
+  const server = createServer((request, response) => {
+    if (request.url === '/edit_projects/') response.end('<table id="table_option"></table>');
+    else { response.statusCode = 403; response.end('Missing project'); }
+  });
+  await new Promise<void>(accept => server.listen(0, '127.0.0.1', accept));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Missing server port');
+  const context = await browser.newContext();
+  try {
+    await context.newPage();
+    expect(await resourceRows(context, `http://127.0.0.1:${address.port}`, { kind: 'project', projectId })).toEqual([]);
+  } finally {
+    await context.close();
+    await new Promise<void>((accept, reject) => server.close(error => error ? reject(error) : accept()));
+  }
+});
+
 test('Device status row is distinguished by server structure, never by its display name', async ({ browser }) => {
   const server = createServer((request, response) => response.end(`<table id="table_option">
     <tr rec_id="${'1'.repeat(32)}"><td class="status_device">StatusDevice</td></tr>

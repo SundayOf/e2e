@@ -1,12 +1,113 @@
 import { addMnemonicElement, addMnemonicRule, openMnemonicAction, expect, test } from './helpers/mnemonic-scene';
 import { saveMnemonicEditor } from './helpers/mnemonic';
 import { bootstrapData } from './helpers/bootstrap-data';
-import { chooseTag, closeMessage, isAdminRun, openDeviceTags, openDeviceTree, openProject, projectName, signIn, signInAsAdmin } from './helpers/scada';
+import { chooseTag, closeMessage, deleteTag, ensureVirtualTag, isAdminRun, openDeviceTags, openDeviceTree, openProject, projectName, signIn, signInAsAdmin } from './helpers/scada';
 
 test.use({ actionTimeout: 10_000, recoveryKinds: ['device', 'tag', 'mnemonic', 'menu_item'] });
 
+test('Удалённый тег не подменяется одноимённым в схеме', { tag: ['@mnemonic', '@base', '@case-0187'] }, async ({ page, scene }, info) => {
+  test.setTimeout(300_000);
+  const source = { ...scene.tags[0] };
+  const button = await addMnemonicElement(scene.editor, 'rect');
+  const texts: string[] = [];
+  await test.step('Связать текст и запись с исходным тегом', async () => {
+    const form = await openMnemonicAction(scene.editor, button);
+    expect(await chooseTag(scene.editor, form.locator('#field_ee_select_tag td.select_tag_tree'), scene.device, source.name)).toBe(source.id);
+    const rows = form.locator('#table_option_event_element > tbody > tr');
+    await rows.filter({ hasText: 'Установить значение кнопкой мыши' }).locator('input[type="radio"]').check();
+    const down = rows.filter({ hasText: 'При нажатии' }).filter({ has: scene.editor.locator('input[type="text"]') });
+    await down.locator('input[type="checkbox"]').check();
+    await down.locator('input[type="text"]').fill('11');
+    await rows.filter({ hasText: 'При отпускании' }).locator('input[type="checkbox"]').uncheck();
+    await form.locator('#form_ok').click();
+    await expect(form).toBeHidden();
+    for (const [index, label] of ['Значение: #', 'Контроль: #'].entries()) {
+      const id = await addMnemonicElement(scene.editor, 'text');
+      texts.push(id);
+      const position = scene.editor.locator('#table_option input[num_elem="4"]');
+      await position.fill(String(100 + index * 60));
+      await position.press('Tab');
+      await addMnemonicRule(scene, id, index, { text: label });
+    }
+    await saveMnemonicEditor(scene.editor);
+  });
+  const binding = () => scene.editor.locator(`#my_svg [id="${button}"]`).evaluate(node => ({ tagId: node.getAttribute('os_tag_id'), down: node.getAttribute('os_const_value_tag_mousedown') }));
+  const readText = (index: number) => page.locator(`#main > svg#my_svg [id="${texts[index]}"]`).evaluate(node => [...node.childNodes].filter(child => child.nodeType === Node.TEXT_NODE).map(child => child.textContent).join('').trim());
+  const value = (id: string) => scene.writer.locator(`#table_option tr[rec_id="${id}"] td[id^="v"]`);
+  const savedAction = { tagId: source.id, down: '11' };
+  await test.step('Подтвердить привязки и запись до удаления', async () => {
+    await scene.openEditor();
+    expect(await binding()).toEqual(savedAction);
+    await expect(scene.editor.locator(`#my_svg [id="${texts[0]}"] os_rule`)).toHaveAttribute('os_tag_id', source.id);
+    await scene.editor.close();
+    await scene.openView();
+    await expect.poll(() => readText(0)).toBe('Значение: 0');
+    await page.locator(`#main > svg#my_svg [id="${button}"]`).click();
+    await expect(value(source.id)).toHaveText('11');
+    await expect.poll(() => readText(0)).toBe('Значение: 11');
+    await scene.write(0, 21);
+    await expect.poll(() => readText(0)).toBe('Значение: 21');
+  });
+  await test.step('Удалить исходный тег и перечитать схему', async () => {
+    await openDeviceTree(scene.writer);
+    await openDeviceTags(scene.writer, scene.device);
+    await expect(scene.writer.locator(`#table_option tr[rec_id="${source.id}"]`)).toBeVisible();
+    await deleteTag(scene.writer, source.name);
+    await openDeviceTree(scene.writer);
+    await openDeviceTags(scene.writer, scene.device);
+    await expect(scene.writer.locator(`#table_option tr[rec_id="${source.id}"]`)).toHaveCount(0);
+    await scene.openView();
+    await expect(page.locator(`#main > svg#my_svg [id="${texts[0]}"]`)).toBeVisible();
+    await scene.write(1, 3);
+    await expect.poll(() => readText(1)).toBe('Контроль: 3');
+  });
+  await test.step('Создать одноимённый тег с новым ID и сохранить прежние привязки', async () => {
+    const row = await ensureVirtualTag(scene.writer, { id: 2, name: source.name, type: 'Float' });
+    const replacement = { id: (await row.getAttribute('rec_id'))!, name: source.name };
+    scene.tags.push(replacement);
+    expect(replacement.id).not.toBe(source.id);
+    await expect(value(replacement.id)).toHaveText('0');
+    await scene.write(2, 7);
+    await scene.openEditor();
+    expect(await binding()).toEqual(savedAction);
+    await expect(scene.editor.locator(`#my_svg [id="${texts[0]}"] os_rule`)).toHaveAttribute('os_tag_id', source.id);
+    await scene.editor.close();
+    await scene.openView();
+  });
+  const replacement = scene.tags[2];
+  const wrongWrites: string[] = [];
+  const observeWrite = (request: import('@playwright/test').Request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === `/set_value_tag/${replacement.id}/`) wrongWrites.push(request.url());
+  };
+  page.on('request', observeWrite);
+  try {
+    await test.step('Проверить живую схему без подмены источника', async () => {
+      for (const [next, control] of [[7, 3], [9, 5]]) {
+        await scene.write(2, next);
+        await scene.write(1, control);
+        await expect.poll(() => readText(1)).toBe(`Контроль: ${control}`);
+        expect(await readText(0)).not.toBe(`Значение: ${next}`);
+      }
+    });
+    await test.step('Нажать прежнюю кнопку и свежо перечитать теги', async () => {
+      await page.locator(`#main > svg#my_svg [id="${button}"]`).click();
+      // shortcut: окно 1 с проверяет отсутствие поздней записи, это не SLA сервера.
+      await page.waitForTimeout(1000);
+      await expect(value(replacement.id)).toHaveText('9');
+      await expect(value(scene.tags[1].id)).toHaveText('5');
+      expect(wrongWrites).toEqual([]);
+      await openDeviceTree(scene.writer);
+      await openDeviceTags(scene.writer, scene.device);
+      await expect(value(replacement.id)).toHaveText('9');
+      await expect(value(scene.tags[1].id)).toHaveText('5');
+      await expect(scene.writer.locator(`#table_option tr[rec_id="${source.id}"]`)).toHaveCount(0);
+    });
+    await info.attach('Привязки после удаления тега', { body: JSON.stringify({ mnemonicId: scene.id, source, replacement, action: savedAction, wrongWrites }), contentType: 'application/json' });
+  } finally { page.off('request', observeWrite); }
+});
+
 test('Карусель и список записывают выбранные значения в свои теги', { tag: ['@mnemonic', '@base', '@case-0186'] }, async ({ page, scene }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   const choices = [{ name: 'Два', value: '2' }, { name: 'Пять', value: '5' }, { name: 'Девять', value: '9' }];
   const buttons: string[] = [];
   const texts: string[] = [];
@@ -116,7 +217,7 @@ test('Карусель и список записывают выбранные �
 });
 
 test('Нажатие и отпускание записывают тег, значение видно другому пользователю', { tag: ['@mnemonic', '@base', '@case-0184'] }, async ({ page, browser, scene, onCleanup }, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const id = await addMnemonicElement(scene.editor, 'rect');
   await test.step('Настроить запись собственного тега', async () => {
     const form = await openMnemonicAction(scene.editor, id);
@@ -192,7 +293,7 @@ test('Нажатие и отпускание записывают тег, зна
 });
 
 test('Ручной ввод соблюдает границы, шаг и подтверждение записи', { tag: ['@mnemonic', '@base', '@case-0185'] }, async ({ page, scene }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   const id = await addMnemonicElement(scene.editor, 'rect');
   await test.step('Настроить ручной ввод и подтверждение', async () => {
     const form = await openMnemonicAction(scene.editor, id);

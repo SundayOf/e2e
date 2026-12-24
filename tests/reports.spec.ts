@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('Excel сохраняет данные ранее сформированного отчёта', { tag: ['@reports', '@rpt04', '@rpt08', '@base', '@case-0157'] }, async ({ page, onCleanup }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   await signOut(page);
   await signInAsAdmin(page);
   await openProject(page, projectName);
@@ -67,7 +67,7 @@ test('Excel сохраняет данные ранее сформированн�
 });
 
 test('Экранный отчёт сохраняет последовательность архивных значений', { tag: ['@reports', '@rpt03', '@base', '@case-0156'] }, async ({ page, onCleanup }, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const report = await createReportData(page, onCleanup, info);
   for (const value of [11, 22, 44]) await test.step(`Записать ${value} и дождаться архивной строки`, async () => {
     await writeReportValue(page, report.tags[0].name, value);

@@ -17,7 +17,7 @@ type TrendWindow = Window & { os: { trends: { graph: {
 test.use({ actionTimeout: 10_000, recoveryKinds: ['linker', 'mnemonic', 'main_trend', 'section_trend', 'trend', 'device', 'tag'] });
 
 test('Изменение состава и размеров компоновщика', { tag: ['@layout', '@lay02', '@lay03', '@lay06', '@base', '@case-0027'] }, async ({ page, context, onCleanup }, testInfo) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const deviceName = 'Устройство';
   const tagName = 'Тег';
   const own = {

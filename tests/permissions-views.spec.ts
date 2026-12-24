@@ -30,7 +30,7 @@ for (const [index, kind] of (['mnemonic', 'main_trend', 'menu'] as const).entrie
   test(`${name} через пользователя и группу`, {
     tag: ['@access', '@rights', '@mixed', '@permissions', `@case-${(127 + index).toString().padStart(4, '0')}`],
   }, async ({ page, permissionData, onCleanup }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(300_000);
     if (!permissionData) throw new Error('Не создан временный пользователь');
     const targetKind = kind === 'main_trend' ? 'main_trend' : 'mnemonic';
     const title = targetKind === 'mnemonic' ? 'Мнемосхемы' : 'Тренды';

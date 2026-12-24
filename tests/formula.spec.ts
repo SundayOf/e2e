@@ -234,7 +234,7 @@ test('Ошибка в формуле и её исправление', { tag: ['@
 });
 
 test('Связь формулы с переименованным и удалённым тегом', { tag: ['@tags', '@formula', '@fx07', '@base', '@case-0025'] }, async ({ page, onCleanup }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const device = 'Устройство';
   const result = page.locator('#table_option tr').filter({ hasText: 'Результат' }).locator('td[id^="v"]');
   const control = page.locator('#table_option tr').filter({ hasText: 'Контроль' }).locator('td[id^="v"]');

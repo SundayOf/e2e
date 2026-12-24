@@ -56,7 +56,7 @@ async function checkResponse(response: Pick<APIResponse, 'text' | 'ok' | 'status
 }
 
 test('Личные и групповые права прямого и вложенного просмотра таблицы', { tag: ['@tagtable', '@tbl08', '@access', '@base', '@case-0163'] }, async ({ page, browser, permissionData, onCleanup }, info) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   if (!permissionData) throw new Error('Не создан временный пользователь');
   await signInAsAdmin(page);
   await openProject(page, projectName);

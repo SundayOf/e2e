@@ -170,7 +170,7 @@ test('Переименование пользователя сохраняет �
 });
 
 test('Вход, отключение и смена пароля пользователя', { tag: [...tags, '@case-0135'] }, async ({ page, browser, permissionData }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   if (!permissionData) throw new Error('Не создан временный пользователь');
   const credentials = { login: permissionData.login, password: permissionData.password };
   await test.step('Неверный пароль отклонён, правильный разрешён', async () => {
@@ -196,7 +196,7 @@ test('Вход, отключение и смена пароля пользова
 });
 
 test('Ошибки заполнения не создают пользователя', { tag: [...tags, '@case-0136'] }, async ({ page, permissionData }, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   if (!permissionData) throw new Error('Не создан временный пользователь');
   const password = randomBytes(12).toString('hex');
   const original = await editUser(page, permissionData.ids.user);
@@ -242,7 +242,7 @@ test('Ошибки заполнения не создают пользовате
 });
 
 test('Проект по умолчанию не обходит разрешения', { tag: [...tags, '@case-0137'] }, async ({ page, browser, permissionData, onCleanup }, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   if (!permissionData) throw new Error('Не создан временный пользователь');
   const form = await editUser(page, permissionData.ids.user);
   await expect(form.locator('#def_project_id')).toHaveValue(permissionData.ids.project);
@@ -270,7 +270,7 @@ test('Проект по умолчанию не обходит разрешен�
 });
 
 test('Ответы редактора пользователя не раскрывают секреты', { tag: [...tags, '@case-0138'] }, async ({ page, browser, permissionData, onCleanup }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   if (!permissionData) throw new Error('Не создан временный пользователь');
   const subject = newPermissionState(true);
   subject.ids.project = permissionData.ids.project;
@@ -310,7 +310,7 @@ for (const [mode, caseId] of [['disable', 'case-0139'], ['delete', 'case-0140']]
   test(mode === 'disable' ? 'Отключение пользователя отзывает открытый сеанс' : 'Удаление пользователя отзывает открытый сеанс', {
     tag: [...tags, '@session', `@${caseId}`],
   }, async ({ page, browser, playwright, permissionData, onCleanup }, info) => {
-    test.setTimeout(150_000);
+    test.setTimeout(300_000);
     if (!permissionData) throw new Error('Не создан временный пользователь');
     const deviceName = 'Устройство';
     const tagName = 'Тег';

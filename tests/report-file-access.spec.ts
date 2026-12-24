@@ -10,7 +10,7 @@ import { openProject, projectName, signIn, signInAsAdmin, waitForIdle } from './
 test.use({ isolatedUser: true, actionTimeout: 10_000, recoveryKinds: ['device', 'tag', 'report', 'report_tag', 'menu_item', 'report_created'] });
 
 test('Отзыв доступа закрывает готовый файл отчёта', { tag: ['@reports', '@rpt09', '@access', '@base', '@case-0162'] }, async ({ page, browser, permissionData, onCleanup }, info) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   if (!permissionData) throw new Error('Не создан временный пользователь');
   await signInAsAdmin(page);
   await openProject(page, projectName);

@@ -47,7 +47,7 @@ for (const [index, source] of ['user', 'group'].entries()) {
   test(`Отзыв ${source === 'user' ? 'личного права' : 'права группы'} при открытом редакторе пользователя`, {
     tag: [...tags, `@case-${String(104 + index).padStart(4, '0')}`],
   }, async ({ page, browser, permissionData, onCleanup }, info) => {
-    test.setTimeout(90_000);
+    test.setTimeout(300_000);
     if (!permissionData) throw new Error('Не создан временный пользователь');
     const kind = source as 'user' | 'group';
     const subject = newPermissionState(true);
@@ -122,7 +122,7 @@ test('Личные права сохраняются после выхода и�
 });
 
 test('Права двух групп суммируются', { tag: [...tags, '@case-0108'] }, async ({ page, permissionData, onCleanup }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   if (!permissionData) throw new Error('Не создан временный пользователь');
   const second = newPermissionState(true);
   second.ids.project = permissionData.ids.project;

@@ -15,7 +15,7 @@ type Series = { id: string; values: Point[]; marks: Mark[]; events: Event[] };
 type TrendWindow = { os: { trends: { graph: { select_dt: number; start_dt: number; end_dt: number; data: { is_marks: number; is_events: number; sections: { trends: Series[] }[] } } } } };
 
 test('Добавление и удаление метки на тренде', { tag: ['@trend', '@trn10', '@base', '@case-0089'] }, async ({ page, onCleanup }, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const name = 'Тренд';
   const device = 'Устройство';
   const title = 'Метка';

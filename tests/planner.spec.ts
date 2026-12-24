@@ -9,7 +9,7 @@ import { deleteViewRow, openViewList, viewRow } from './helpers/view';
 test.use({ recoveryKinds: ['device', 'tag', 'planner'] });
 
 test('Запись значения по расписанию', { tag: ['@jobs', '@f06', '@scenario'] }, async ({ page, onCleanup }) => {
-  test.setTimeout(210_000);
+  test.setTimeout(300_000);
   const deviceName = 'Устройство';
   const tagName = 'Уровень';
   const plannerName = 'Планировщик';

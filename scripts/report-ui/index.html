@@ -72,10 +72,9 @@
       <details id="execution-log" hidden><summary>Лог запуска</summary><pre id="runner-output" aria-label="Вывод запуска"></pre></details>
     </section>
   </section>
-  <dialog id="report-download" aria-labelledby="report-download-title">
-    <header><h2 id="report-download-title">Скачать отчёт</h2><button type="button" class="close" aria-label="Закрыть скачивание отчёта">×</button></header>
+  <div id="report-download" popover="auto" role="menu" aria-label="Скачать отчёт">
     <div id="report-download-options"></div>
-  </dialog>
+  </div>
   <section id="diagnostics-view" hidden>
     <button type="button" id="diagnostics-drop">
       <strong>Перетащите trace.zip, пакет трейсов или ZIP HTML-отчёта</strong>
@@ -126,6 +125,10 @@
   </div>
   <div class="search-row">
     <input id="search" type="search" placeholder="Найти отчёт" aria-label="Поиск прогонов">
+    <div class="report-date-range" role="group" aria-label="Период запуска">
+      <label class="report-date-filter">От <input id="report-date-from" type="date" aria-label="Дата запуска от"></label>
+      <label class="report-date-filter">До <input id="report-date-to" type="date" aria-label="Дата запуска до"></label>
+    </div>
     <button id="storage-open" type="button">Хранилище</button>
   </div>
   <div id="runs" aria-label="Прогоны"></div>

@@ -3,22 +3,24 @@ import { createServer } from 'node:http';
 import { bootstrapData } from '../tests/helpers/bootstrap-data';
 import { getTestGroup, openTestUserForm, readEditRights, restoreTestUserProfile, setTestGroup, setAlarmPanelVisibility, setEventPanelVisibility } from '../tests/helpers/access';
 
-test('Аварии и события включаются и выключаются независимо', async ({ browser }) => {
+for (const mode of ['старый', 'новый'] as const) test(`Аварии и события включаются и выключаются независимо: ${mode} обработчик`, async ({ browser }) => {
   let panels = [false, false];
+  let clicks: number[] = [];
+  let saves = 0;
   const server = createServer((request, response) => {
     response.setHeader('Content-Type', 'text/html; charset=utf-8');
     if (request.url === '/edit_users/') { response.end('{}'); return; }
     if (request.url === '/save_option_projects/') {
       let body = '';
       request.on('data', data => { body += data; });
-      request.on('end', () => { panels = JSON.parse(body); response.end('{}'); });
+      request.on('end', () => { const data = JSON.parse(body); panels = data.panels; clicks = data.clicks; saves++; response.end('{}'); });
       return;
     }
     if (request.url?.startsWith('/edit_option_projects/')) {
       response.end(`<div id="form_edit_option_projects"><table id="table_option_projects"><tr>
-        <td>${bootstrapData.project}</td><td></td>${panels.map(enabled => `<td ${enabled ? 'class="check tbl"' : ''} onclick="this.className=this.className!=='check'?'check':''"></td>`).join('')}</tr></table>
+        <td>${bootstrapData.project}</td><td></td>${panels.map(enabled => `<td ${enabled ? 'class="check tbl"' : ''} onclick="this.dataset.clicks=String(Number(this.dataset.clicks||0)+1);${mode === 'старый' ? "this.className=this.className!=='check'?'check':''" : "this.className=this.classList.contains('check')?'uncheck tbl':'check tbl'"}"></td>`).join('')}</tr></table>
         <button id="form_cancel" onclick="this.parentElement.hidden=true">Отмена</button>
-        <button id="form_ok" onclick="fetch('/save_option_projects/',{method:'POST',body:JSON.stringify([...document.querySelectorAll('#table_option_projects td')].slice(2).map(cell=>!!cell.getAttribute('class')))}).then(()=>this.parentElement.hidden=true)">Сохранить</button></div>`);
+        <button id="form_ok" onclick="const cells=[...document.querySelectorAll('#table_option_projects td')].slice(2);fetch('/save_option_projects/',{method:'POST',body:JSON.stringify({panels:cells.map(cell=>cell.classList.contains('check')),clicks:cells.map(cell=>Number(cell.dataset.clicks||0))})}).then(()=>this.parentElement.hidden=true)">Сохранить</button></div>`);
       return;
     }
     response.end(`<div id="panel_right"><button title="Пользователи" onclick="fetch('/edit_users/')">Пользователи</button></div>
@@ -33,12 +35,18 @@ test('Аварии и события включаются и выключают�
     await page.goto('/');
     await setAlarmPanelVisibility(page, true);
     expect(panels).toEqual([true, false]);
+    expect(clicks).toEqual([1, 0]);
+    await setAlarmPanelVisibility(page, true);
+    expect(saves).toBe(1);
     await setEventPanelVisibility(page, true);
     expect(panels).toEqual([true, true]);
     await setAlarmPanelVisibility(page, false);
     expect(panels).toEqual([false, true]);
+    expect(clicks).toEqual([mode === 'старый' ? 2 : 1, 0]);
     await setEventPanelVisibility(page, false);
     expect(panels).toEqual([false, false]);
+    expect(clicks).toEqual([0, mode === 'старый' ? 2 : 1]);
+    expect(saves).toBe(4);
   } finally {
     await context.close();
     await new Promise<void>((accept, reject) => server.close(error => error ? reject(error) : accept()));

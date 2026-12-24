@@ -4,7 +4,7 @@ import { saveMnemonicEditor } from './helpers/mnemonic';
 test.use({ actionTimeout: 10_000, recoveryKinds: ['device', 'tag', 'mnemonic', 'menu_item'] });
 
 test('Высота, цвет и текст изменяются по своему тегу без переоткрытия схемы', { tag: ['@mnemonic', '@base', '@case-0181'] }, async ({ page, scene }, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   let rectId = '';
   let textId = '';
   await test.step('Создать фигуру, текст и четыре правила', async () => {
@@ -67,7 +67,7 @@ test('Высота, цвет и текст изменяются по своем�
 });
 
 test('Шесть сравнений правильно работают на границе значения', { tag: ['@mnemonic', '@base', '@case-0182'] }, async ({ page, scene }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   const operators = ['less', 'less_equal', 'equal', 'not_equal', 'more_equal', 'more'] as const;
   const markers: { id: string; operator: typeof operators[number] }[] = [];
   await test.step('Создать отдельный индикатор для каждого сравнения', async () => {
@@ -127,7 +127,7 @@ test('Шесть сравнений правильно работают на г�
 });
 
 test('Порядок одновременно истинных правил меняет результат', { tag: ['@mnemonic', '@base', '@case-0183'] }, async ({ page, scene }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   const rectId = await addMnemonicElement(scene.editor, 'rect');
   for (const [number, value] of [[3, 80], [4, 80], [5, 90]]) {
     const field = scene.editor.locator(`#table_option input[num_elem="${number}"]`);

@@ -10,6 +10,11 @@ import { cleanupOrder, creation, resourceList, resourceMetadata, resourceSelecto
 const scope = { baseURL: 'http://localhost:8080', project: 'autotest', admin: 'operator' };
 const id = '1'.repeat(32);
 
+test('Linked files are removed after dependent mnemonics', () => {
+  assert.ok(cleanupOrder.includes('file_item'));
+  assert.ok(cleanupOrder.indexOf('file_item') > cleanupOrder.indexOf('mnemonic'));
+});
+
 test('Owned alarm styles retain their IDs and follow alarms in cleanup', t => {
   const journal = new RecoveryJournal(fixture(t), scope);
   const kind = 'alarms_critical_options';

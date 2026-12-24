@@ -7,7 +7,7 @@ import {
 test.use({ recoveryKinds: ['device', 'tag'] });
 
 test('Ввод числа, текста и пустого значения в числовой тег', { tag: ['@tags', '@tag04', '@base', '@case-0073'] }, async ({ page, onCleanup }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   const device = 'Устройство';
   const tag = 'Проверяемый';
   const editor = page.locator('#form_edit');

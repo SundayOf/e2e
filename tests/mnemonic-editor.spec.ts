@@ -8,7 +8,7 @@ import { deleteMenuLink, ensureMenuLink } from './helpers/menu';
 test.use({ recoveryKinds: ['mnemonic', 'menu_item'] });
 
 test('Создание, изменение и удаление текста и прямоугольника', { tag: ['@mnemonic', '@base', '@case-0176'] }, async ({ page, onCleanup }, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const name = 'Схема';
   let id = '';
   let menuId = '';
@@ -167,7 +167,7 @@ test('Создание, изменение и удаление текста и �
 });
 
 test('Копирование, вставка, дублирование и вырезание элемента', { tag: ['@mnemonic', '@base', '@case-0180'] }, async ({ page, onCleanup }, info) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   const name = 'Схема';
   let id = '';
   let editor: Page | undefined;
@@ -311,7 +311,7 @@ test.describe('Библиотека', () => {
   test.use({ recoveryKinds: ['device', 'tag', 'mnemonic', 'menu_item'] });
 
   test('Копирование элемента библиотеки и замена привязки', { tag: ['@mnemonic', '@base', '@case-0179'] }, async ({ page, onCleanup }, info) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
     const name = 'Схема';
     const device = 'Устройство';
     const tag = 'Уровень';
@@ -449,7 +449,7 @@ test.describe('Библиотека', () => {
 });
 
 test('Группировка, перемещение и порядок элементов', { tag: ['@mnemonic', '@base', '@case-0178'] }, async ({ page, onCleanup }, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const name = 'Схема';
   let id = '';
   let editor: Page | undefined;

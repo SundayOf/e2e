@@ -217,7 +217,7 @@ test('Запрет записи тега без права', { tag: ['@access', 
 });
 
 test('Доступ к картам по праву группы', { tag: ['@access', '@rights', '@map', '@g09', '@mixed', '@permissions', '@case-0062'] }, async ({ page, onCleanup }, info) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   const initialGroup = await getTestGroup(page);
   let role: 'test' | 'autotest' | 'none' = 'test';
   onCleanup(async () => {

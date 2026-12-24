@@ -340,6 +340,9 @@ test('Interrupted runs expose diagnostics without treating temporary frames as i
   const dir = run(root, 1, { status: 'interrupted', total: 102 });
   mkdirSync(join(dir, 'results', 'login'), { recursive: true });
   mkdirSync(join(dir, 'results', '.playwright-artifacts', 'resources'), { recursive: true });
+  writeFileSync(join(dir, 'results', '.playwright-artifacts', 'resources', 'frame.jpeg'), 'frame');
+  writeFileSync(join(dir, 'results', 'write.tmp'), 'partial');
+  assert.equal(historyState(root).runs[0].artifactArchiveUrl, null);
   writeFileSync(join(dir, 'results', 'login', 'trace.zip'), 'trace');
   writeFileSync(join(dir, 'results', 'login', 'screenshot.png'), 'image');
   writeFileSync(join(dir, 'results', '.playwright-artifacts', 'resources', 'frame.jpeg'), 'frame');

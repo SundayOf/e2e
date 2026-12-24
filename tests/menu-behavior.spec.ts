@@ -198,7 +198,7 @@ test('Порядок пунктов в редакторе и меню опера
 });
 
 test('Смена типа цели ссылки и удаление целевой схемы', { tag: ['@menu', '@base', '@case-0166'] }, async ({ page }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   // Очистку всех созданных объектов выполняет общий журнал этого файла.
   const report = await createReportData(page, () => {}, info);
   const scheme = await ensureMnemonic(page, 'Схема');

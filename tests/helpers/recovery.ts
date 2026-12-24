@@ -43,7 +43,7 @@ async function remove(context: BrowserContext, resource: RecoveryResource) {
   if (['report_tag', 'section_trend', 'trend', 'template'].includes(resource.kind)) { path += `${id}/`; method = 'GET'; }
   if (resource.kind === 'report_created') path = '/delete_reports_created/';
   const url = new URL(path, bootstrapData.baseURL);
-  if (resource.projectId) url.searchParams.set('project_id', resource.projectId);
+  if (resource.projectId && resource.kind !== 'project') url.searchParams.set('project_id', resource.projectId);
   if (resource.kind === 'table_tag') url.searchParams.set('table_id', resource.parent!);
   if (resource.kind === 'mark_tag') {
     url.searchParams.set('open_object_type', 'open_main_trend');
@@ -66,7 +66,13 @@ export async function recoverResources(browser: Browser, journal: RecoveryJourna
     const page = await context.newPage();
     await signInAsAdmin(page);
     await openProject(page, bootstrapData.project);
+    const groupDepth = new Map<string, number>();
+    for (const projectId of new Set(state.resources.filter(item => item.kind === 'device_group').map(item => item.projectId))) {
+      const groups = await resourceRows(context, bootstrapData.baseURL, { kind: 'device_group', projectId });
+      for (const group of groups) groupDepth.set(group.id, groups.filter(parent => parent.children.includes(group.id)).length);
+    }
     const depth = (resource: RecoveryResource, seen = new Set<RecoveryResource>()): number => {
+      if (resource.kind === 'device_group') return groupDepth.get(resource.id) ?? 0;
       if (seen.has(resource)) throw new Error('Cycle in recovery resource parents');
       seen.add(resource);
       const parent = resource.parent && state.resources.find(item => item.kind === resource.kind && item.id === resource.parent && item.projectId === resource.projectId);
@@ -87,8 +93,11 @@ export async function recoverResources(browser: Browser, journal: RecoveryJourna
         expect(ownTree, 'Не удаляем непустой временный проект').toEqual([]);
       }
       await remove(context, resource);
-      const after = await resourceRows(context, bootstrapData.baseURL, resource);
-      expect(after.some(row => row.id === resource.id || row.id === resource.nodeId), 'Свой объект отсутствует после нового чтения').toBe(false);
+      let after = rows;
+      await expect.poll(async () => {
+        after = await resourceRows(context, bootstrapData.baseURL, resource);
+        return after.some(row => row.id === resource.id || row.id === resource.nodeId);
+      }, { timeout: 5000, message: `Удалён свой объект ${resource.kind}: ${resource.id}` }).toBe(false);
       const foreignIds = rows.filter(row => row.id !== resource.id && row.id !== resource.nodeId).map(row => row.id);
       expect(after.map(row => row.id), 'Остальные записи списка сохранены').toEqual(expect.arrayContaining(foreignIds));
       forgetResource(journal, resource);

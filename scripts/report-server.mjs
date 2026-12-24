@@ -4,7 +4,7 @@ import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { randomUUID, createHash } from 'node:crypto';
-import { acquireLock, createArtifactArchive, deleteRuns, historyStateAsync, inside, planHistory, recoverRuns, setPinned, updateSettings, writeIndex } from './report-history.mjs';
+import { acquireLock, createArtifactArchive, deleteRuns, historyStateAsync, inside, planHistory, recoverRuns, recoverTestTrace, runDiagnostics, setPinned, updateSettings, writeIndex } from './report-history.mjs';
 import { createTestRunner } from './test-runner.mjs';
 import { attachReportUpdates } from './report-updates.mjs';
 import { createStorageManager } from './report-storage.mjs';
@@ -115,6 +115,7 @@ export function createReportServer({ root = resolve('reports/history'), runner =
         return;
       }
       if (url.pathname.startsWith('/api/')) {
+        if (url.pathname === '/api/run-diagnostics' && request.method === 'GET') return json(200, await runDiagnostics(root, url.searchParams.get('id')));
         if (url.pathname === '/api/diagnostics/report') {
           if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается.' });
           if (request.headers.origin !== `http://${host}` || request.headers['x-report-token'] !== sessionToken || request.headers['content-type'] !== 'application/zip') return json(403, { error: 'Запрос отклонён. Обновите страницу.' });
@@ -138,6 +139,7 @@ export function createReportServer({ root = resolve('reports/history'), runner =
         try {
           recoverRuns(root);
           switch (url.pathname) {
+            case '/api/recover-trace': await recoverTestTrace(root, data.id, data.testId, data.retry); storage.invalidate(`runs/${data.id}/run.json`); break;
             case '/api/settings': updateSettings(root, data); break;
             case '/api/pin':
               if (typeof data.pinned !== 'boolean' || typeof data.id !== 'string') throw new Error('Не выбран прогон.');
@@ -158,7 +160,7 @@ export function createReportServer({ root = resolve('reports/history'), runner =
         return;
       }
       if (!['GET', 'HEAD'].includes(request.method)) return json(405, { error: 'Метод не поддерживается.' });
-      const archiveRoute = url.pathname.match(/^\/runs\/(\d{8}T\d{9}Z-[a-f0-9]{8})\/(artifacts|failed-traces|report)\.zip$/);
+      const archiveRoute = url.pathname.match(/^\/runs\/(\d{8}T\d{9}Z-[a-f0-9]{8})\/(artifacts|failed-traces|report|archive)\.zip$/);
       if (archiveRoute) {
         const stream = await createArtifactArchive(root, archiveRoute[1], archiveRoute[2]);
         stream.on('error', () => response.destroy());

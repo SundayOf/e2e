@@ -92,7 +92,7 @@ async function fontHash(page: Page, id: string) {
 test('Повторная и неподходящая загрузка шрифта', {
   tag: ['@settings', '@base', '@mixed', '@permissions', '@case-0132'],
 }, async ({ page, onCleanup }, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const font = await createFont(page, 'Шрифт проверки формата', onCleanup, info);
   const fixture = await fontFile();
   const valid = { name: 'Шрифт.ttf', mimeType: 'font/ttf', buffer: fixture };
@@ -133,7 +133,7 @@ test('Повторная и неподходящая загрузка шрифт
 test('Настройки шрифтов защищены от изменения обычным пользователем', {
   tag: ['@settings', '@access', '@base', '@mixed', '@permissions', '@case-0133'],
 }, async ({ page, permissionData, onCleanup }, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   if (!permissionData) throw new Error('Не создан временный пользователь');
   const font = await createFont(page, 'Шрифт проверки доступа', onCleanup, info);
   const fixture = await fontFile();

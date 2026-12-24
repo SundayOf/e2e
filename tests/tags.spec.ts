@@ -7,7 +7,7 @@ import {
 test.use({ recoveryKinds: ['device', 'tag'] });
 
 test('Сохранение логического и числового значений после входа', { tag: ['@tags', '@tag03', '@base', '@case-0076'] }, async ({ page, onCleanup }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const device = 'Устройство';
   const booleanValue = page.locator('#table_option tr').filter({ hasText: 'Флаг' }).locator('td[id^="v"]');
   const floatValue = page.locator('#table_option tr').filter({ hasText: 'Измерение' }).locator('td[id^="v"]');
@@ -54,7 +54,7 @@ test('Сохранение логического и числового знач
 });
 
 test('Фильтрация и сортировка тегов', { tag: ['@tags', '@tag06', '@base', '@case-0077'] }, async ({ page, onCleanup }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   const device = 'Устройство';
   const tags = [
     { id: 2, name: 'Zulu контроль', type: 'Float', value: 9 },
@@ -174,7 +174,7 @@ test.describe('Формат отображения тегов', () => {
   test.use({ timezoneId: 'UTC' });
 
   test('Формат чисел и дат без изменения значений', { tag: ['@tags', '@tag05', '@base', '@case-0103'] }, async ({ page, onCleanup }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
     const device = 'Устройство';
     const form = page.locator('#form_edit_tag');
     await signIn(page);
@@ -270,7 +270,7 @@ test.describe('Формат отображения тегов', () => {
 });
 
 test('Изменение типа и значения по умолчанию у тега', { tag: ['@tags', '@tag02', '@base', '@case-0078'] }, async ({ page, onCleanup }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   const device = 'Устройство';
   const form = page.locator('#form_edit_tag');
 

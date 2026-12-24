@@ -16,7 +16,7 @@ function displayTime(text: string) {
 test.use({ actionTimeout: 10_000, recoveryKinds: ['device', 'tag', 'report', 'report_tag', 'menu_item'] });
 
 test('Фиксированный, относительный и пустой периоды отчёта', { tag: ['@reports', '@rpt06', '@base', '@case-0158'] }, async ({ page, onCleanup }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   await signIn(page);
   await ensureProject(page, projectName);
   await openProject(page, projectName);

@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { bootstrapData } from './bootstrap-data';
 import { permissionScopes } from './permission-scope';
 import { requireOwned, saveOwned } from './owned';
+import { expectDeviceUpdating } from './device-health';
 
 export const projectName = bootstrapData.project;
 
@@ -165,6 +166,7 @@ export async function ensureVirtualDevice(page: Page, name: string, onCreated?: 
     await requireOwned(page, device, 'node_id');
   }
   await expect(device).toBeVisible();
+  await expectDeviceUpdating(page, device);
   return device;
 }
 

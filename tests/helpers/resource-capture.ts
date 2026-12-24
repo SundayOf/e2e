@@ -4,8 +4,12 @@ import { creation, resourceContainer, resourceKeys, resourceList, resourceMetada
 
 export async function resourceRows(context: BrowserContext, origin: string, resource: Pick<RecoveryResource, 'kind'> & Partial<RecoveryResource>): Promise<{ id: string; children: string[]; system: boolean; places?: number }[]> {
   const url = new URL(resourceList(resource), origin);
-  if (resource.projectId) url.searchParams.set('project_id', resource.projectId);
+  if (resource.projectId && resource.kind !== 'project') url.searchParams.set('project_id', resource.projectId);
   const response = await context.request.get(url.href, { maxRedirects: 0 });
+  if ([403, 404].includes(response.status()) && resource.projectId && resource.kind !== 'project') {
+    const projects = await resourceRows(context, origin, { kind: 'project' });
+    if (!projects.some(project => project.id === resource.projectId)) return [];
+  }
   if ([403, 404].includes(response.status()) && resource.parent) {
     const parents: Partial<Record<ResourceKind, ResourceKind>> = { tag: 'device', map_object: 'map', map_point: 'map',
       report_tag: 'report', table_tag: 'table_tags', section_trend: 'main_trend', trend: 'main_trend' };

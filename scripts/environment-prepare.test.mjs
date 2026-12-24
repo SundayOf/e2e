@@ -22,7 +22,24 @@ test('Подготовка создаёт отсутствующее, восст
   writeFileSync(resolve(directory, 'probe.spec.ts'), `
     import { test, expect } from ${JSON.stringify(playwright)};
     import { prepareEnvironment } from ${JSON.stringify(helper)};
+    import { newRecoveryJournal } from ${JSON.stringify(resolve('tests/helpers/recovery.ts').replaceAll('\\', '/'))};
+    import { signOut } from ${JSON.stringify(resolve('tests/helpers/scada.ts').replaceAll('\\', '/'))};
     const mockApp = ${mockApp.toString()};
+    const foreign = (state, ids) => JSON.stringify({ objects: state.objects,
+      project: state.project.find(row => row.id === ids.foreign), projectObjects: state.projectObjects[ids.foreign],
+      user: state.user.find(row => row.id === ids.foreign), group: state.group.find(row => row.id === ids.foreign),
+      membership: state.membership[ids.foreign], access: [state.access.user[ids.foreign], state.access.group[ids.foreign]],
+      panels: [state.panels.user[ids.foreign], state.panels.group[ids.foreign]] });
+    test.beforeEach(async ({ page }) => {
+      // APIRequestContext обходит page.route; проводим удаление через тот же HTTP-макет.
+      page.request.post = async (url, options) => {
+        const response = await page.evaluate(async ({ url, options }) => {
+          const result = await fetch(url, { method: 'POST', headers: options.headers, body: options.data });
+          return { status: result.status, body: await result.text() };
+        }, { url, options });
+        return { ok: () => response.status >= 200 && response.status < 300, json: async () => JSON.parse(response.body) };
+      };
+    });
     for (const mode of ['missing','existing']) test('Подготовка: ' + mode, async ({ page }) => {
       const { state, target, ids, rights } = await mockApp(page, mode);
       const foreign = JSON.stringify({ objects: state.objects, project: state.project[0], user: state.user[0], group: state.group[0], membership: state.membership[ids.foreign], access: [state.access.user[ids.foreign],state.access.group[ids.foreign]], panels: [state.panels.user[ids.foreign],state.panels.group[ids.foreign]] });
@@ -43,9 +60,77 @@ test('Подготовка создаёт отсутствующее, восст
       await prepareEnvironment(page, target);
       expect(state.writes.length).toBe(count);
     });
-    test('Дубликаты отклоняются до первой записи', async ({page}) => {
-      const {state,target}=await mockApp(page,'duplicate');
-      await expect(prepareEnvironment(page,target)).rejects.toThrow(/Нужно не более одного совпадения/);
+    for (const duplicate of ['project', 'group', 'user', 'all']) test('Сброс дублей: ' + duplicate, async ({ page }) => {
+      const { state, target, ids, rights } = await mockApp(page, 'duplicate-' + duplicate);
+      state.project[0].name = target.project + ' 2';
+      state.group[0].name = target.group + ' 2';
+      state.user[0].name = 'Прежнее имя';
+      const before = foreign(state, ids);
+      const originalIds = { ...ids };
+      const kinds = duplicate === 'all' ? ['project', 'group', 'user'] : [duplicate];
+      const old = Object.fromEntries(kinds.map(kind => [kind, state[kind].filter(row => row.id !== ids.foreign).map(row => row.id)]));
+      const result = await prepareEnvironment(page, target);
+      for (const kind of ['project', 'group', 'user']) {
+        expect(state[kind].filter(row => row.id !== ids.foreign).map(row => row.id)).toEqual([result[kind]]);
+        if (kinds.includes(kind)) expect(old[kind]).not.toContain(result[kind]);
+        else expect(result[kind]).toBe(originalIds[kind]);
+      }
+      const deleted = state.writes.filter(write => write.path.startsWith('/delete_'));
+      expect(deleted).toHaveLength(kinds.length);
+      for (const kind of kinds) {
+        const path = { project: '/delete_project/', user: '/delete_user/', group: '/delete_group_users/' }[kind];
+        expect(deleted.find(write => write.path === path).data.ids.sort()).toEqual(old[kind].sort());
+      }
+      if (kinds.includes('project')) {
+        for (const id of old.project) expect(state.projectObjects[id]).toBeUndefined();
+        expect(state.projectObjects[result.project]).toEqual([]);
+      }
+      expect(foreign(state, ids)).toBe(before);
+      for (const kind of ['user', 'group']) {
+        expect(state.access[kind][ids[kind]]).toBe(true);
+        expect(state.panels[kind][ids.project]).toEqual([true, true]);
+        for (const key of rights) expect(state[kind].find(row => row.id === ids[kind]).flags[key]).toBe(true);
+      }
+      expect(state.membership[ids.group]).toBe(true);
+      const count = state.writes.length;
+      await prepareEnvironment(page, target);
+      expect(state.writes).toHaveLength(count);
+    });
+    test('Скрытые строки не принимаются за дубли данных', async ({ page }) => {
+      const { state, target } = await mockApp(page, 'hidden');
+      await prepareEnvironment(page, target);
+      expect(state.writes.filter(write => write.path.startsWith('/delete_'))).toEqual([]);
+    });
+    test('Появившийся после первого чтения проект не создаётся повторно', async ({ page }) => {
+      const { state, target, ids } = await mockApp(page, 'late-project');
+      await prepareEnvironment(page, target);
+      expect(state.project.filter(row => row.name === target.project)).toHaveLength(1);
+      expect(state.writes.filter(write => write.path.startsWith('/save_project/'))).toEqual([]);
+      expect(state.projectObjects[ids.project]).toEqual(['Тестовая схема']);
+    });
+    for (const mode of ['delete-failed', 'delete-kept']) test('Неудачное удаление останавливает подготовку: ' + mode, async ({ page }) => {
+      const { state, target, ids } = await mockApp(page, mode);
+      const before = foreign(state, ids);
+      await expect(prepareEnvironment(page, target)).rejects.toThrow();
+      expect(state.writes.filter(write => write.path.startsWith('/save_'))).toEqual([]);
+      expect(foreign(state, ids)).toBe(before);
+      if (mode === 'delete-failed') {
+        await signOut(page);
+        await prepareEnvironment(page, target);
+        expect(state.project.filter(row => row.name === target.project)).toHaveLength(1);
+      }
+    });
+    test('Некорректный ID блокирует подготовку до удаления дублей', async ({ page }) => {
+      const { state, target, ids } = await mockApp(page, 'duplicate-all');
+      state.user.find(row => row.id === ids.user).id = 'invalid';
+      await expect(prepareEnvironment(page, target)).rejects.toThrow();
+      expect(state.writes).toEqual([]);
+    });
+    test('Одновременная подготовка в одной папке блокируется', async ({ page }) => {
+      const { state, target } = await mockApp(page, 'missing');
+      const release = newRecoveryJournal().lock();
+      try { await expect(prepareEnvironment(page, target)).rejects.toThrow(/Another test run/); }
+      finally { release(); }
       expect(state.writes).toEqual([]);
     });
     for (const kind of ['admin','archive']) test('Защита цели: '+kind, async({page})=>{

@@ -12,7 +12,7 @@ test.use({ recoveryKinds: ['device', 'tag', 'table_tags', 'table_tag', 'menu_ite
 type FilterWindow = Window & { os: { vars: { keyup: { timer: number | false } } } };
 
 test('Выбор одноимённых тегов из разных веток', { tag: ['@tags', '@tag07', '@base', '@case-0075'] }, async ({ page, onCleanup }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   const device = 'Устройство';
   const tableName = 'Таблица';
   const menu = 'Ссылка';

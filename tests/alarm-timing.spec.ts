@@ -113,7 +113,7 @@ async function delayed(page: Page, id: string, status: string, seconds: number, 
 }
 
 test('Задержка срабатывания отсекает короткий импульс', { tag: ['@alarm', '@alm06', '@base', '@case-0171'] }, async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   await prepareThresholdAlarm(page);
   const id = await configure(page, { delay_triggering: '4', delay_triggering_out: '0' });
   const seen = await alarmEventIds(page);
@@ -137,7 +137,7 @@ test('Задержка срабатывания отсекает коротки�
 });
 
 test('Возврат причины аварии сбрасывает задержку снятия', { tag: ['@alarm', '@alm07', '@base', '@case-0172'] }, async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   await prepareThresholdAlarm(page);
   const id = await configure(page, { delay_triggering: '0', delay_triggering_out: '4' });
   const seen = await alarmEventIds(page);

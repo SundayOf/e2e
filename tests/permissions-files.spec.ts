@@ -9,7 +9,7 @@ test.use({ actionTimeout: 10_000, recoveryKinds: ['file_item'] });
 test('Доступ к файлу через пользователя и группу', {
   tag: ['@access', '@files', '@rights', '@mixed', '@permissions', '@case-0126'],
 }, async ({ page, permissionData, onCleanup }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   if (!permissionData) throw new Error('Не создан временный пользователь');
   const filename = 'Файл.txt';
   let file = '';

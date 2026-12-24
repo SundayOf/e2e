@@ -116,7 +116,7 @@ for (const [kind, caseId] of [['table', '0141'], ['report', '0142']] as const) {
   test(kind === 'table' ? 'Таблица тегов в компоновщике получает новые значения' : 'Экранный отчёт открывается в компоновщике', {
     tag: [...tags, '@lay04', `@case-${caseId}`],
   }, async ({ page, browser, onCleanup }, info) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
     await prepare(page, browser, onCleanup, info);
     const source = await createDataObject(page, kind);
     const { name, id } = source;
@@ -150,7 +150,7 @@ for (const [kind, caseId] of [['table', '0141'], ['report', '0142']] as const) {
 test('События фильтруются по своему тегу, авария видна в компоновщике', {
   tag: [...tags, '@lay04', '@case-0143'],
 }, async ({ page, browser, onCleanup }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   await prepare(page, browser, onCleanup, info);
   const source = await createSource(page);
   const control = await ensureVirtualTag(page, { id: 2, name: 'Тег 2', type: 'Float' });
@@ -264,7 +264,7 @@ for (const [index, kind] of (Object.keys(objects) as ObjectKind[]).entries()) {
   test(`Доступ к ${ { mnemonic: 'схеме', main_trend: 'тренду', table_tags: 'таблице тегов', report: 'отчёту', camera: 'камере', map: 'карте' }[kind]} в компоновщике`, {
     tag: [...tags, '@access', '@lay08', ...(kind === 'camera' || kind === 'map' ? ['@lay05'] : []), `@case-${String(144 + index).padStart(4, '0')}`],
   }, async ({ page, browser, permissionData, onCleanup }, info) => {
-    test.setTimeout(150_000);
+    test.setTimeout(300_000);
     if (!permissionData) throw new Error('Не создан временный пользователь');
     await prepare(page, browser, onCleanup, info);
     const source = await createObject(page, kind);

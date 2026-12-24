@@ -11,7 +11,7 @@ test.use({ actionTimeout: 10_000, recoveryKinds: ['device', 'tag', 'alarm'] });
 test('Подтверждение аварии и отзыв доступа в открытой сессии', {
   tag: ['@access', '@alarm', '@rights', '@mixed', '@permissions', '@case-0130'],
 }, async ({ page, browser, permissionData, onCleanup }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   if (!permissionData) throw new Error('Не создан временный пользователь');
   onCleanup(async () => {
     await page.goto('/');

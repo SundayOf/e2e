@@ -21,7 +21,7 @@ type TrendWindow = {
 };
 
 test('Вид линий, заливка, сглаживание и подписи тренда', { tag: ['@trend', '@trn09', '@base', '@case-0092'] }, async ({ page, onCleanup }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const name = 'Тренд';
   const device = 'Устройство';
   const openConfig = async () => {

@@ -89,8 +89,8 @@ test('Run titles and section tags agree in history and execution without duplica
   await expect(many.locator('.run-section')).toHaveText(['Настройки', 'Теги']);
   const titleBox = (await one.locator('.run-title').boundingBox())!;
   const tagBox = (await one.locator('.run-section').boundingBox())!;
-  expect(tagBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
-  expect(Math.abs(tagBox.y - titleBox.y)).toBeLessThan(3);
+  expect(Math.abs(tagBox.x - titleBox.x)).toBeLessThan(3);
+  expect(tagBox.y).toBeGreaterThan(titleBox.y + titleBox.height);
   const colors = await many.locator('.run-section').evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor));
   expect(new Set(colors).size).toBe(2);
   await page.evaluate(() => document.documentElement.classList.add('dark-mode'));
@@ -123,6 +123,188 @@ test('Run titles and section tags agree in history and execution without duplica
   await page.getByRole('link', { name: 'Отчёты', exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('run-sections-mobile.png'), fullPage: true });
+});
+
+test.describe('Report dates', () => {
+  test.use({ timezoneId: 'Europe/Moscow' });
+
+  test('Reports are grouped by local date and keep matching dates after filtering', async ({ page }, info) => {
+    const runs = [
+      { id: latestId, started: Date.parse('2026-12-16T21:01:00Z'), status: 'passed' },
+      { id: '20261216T000000000Z-00000003', started: Date.parse('2026-12-16T21:00:00Z'), status: 'passed' },
+      { id: oldId, started: Date.parse('2026-12-16T20:59:00Z'), status: 'failed' },
+    ].map(run => ({ ...run, total: 1, bytes: 0, downloads: [] }));
+    await page.routeWebSocket('**/api/updates*', () => {});
+    await page.route('**/api/bootstrap', async route => {
+      const data = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...data, state: { ...data.state, runs } } });
+    });
+    await page.goto(`${url}/#reports`);
+    await expect(page.locator('.run-date')).toHaveText(['17 декабря 2026', '16 декабря 2026']);
+    await expect(page.locator('.run-day').first().locator('.run')).toHaveCount(2);
+    await expect(page.locator('.run-day').first().locator('.run').first()).toHaveAttribute('data-id', latestId);
+    await expect(page.locator('.run-day').last().locator('.run')).toHaveAttribute('data-id', oldId);
+    await page.locator(`.run[data-id="${latestId}"] summary`).click();
+    await page.getByRole('searchbox').fill('17.12.2026');
+    await expect(page.locator('.run-date')).toHaveText(['17 декабря 2026']);
+    await expect(page.locator(`.run[data-id="${latestId}"] details`)).toHaveAttribute('open', '');
+    await page.getByRole('searchbox').clear();
+    await page.getByRole('button', { name: /^С ошибками/ }).click();
+    await expect(page.locator('.run-date')).toHaveText(['16 декабря 2026']);
+    await page.getByRole('searchbox').fill('нет совпадений');
+    await expect(page.locator('.run-day')).toHaveCount(0);
+    await expect(page.getByText('Прогоны не найдены', { exact: true })).toBeVisible();
+    await page.getByRole('searchbox').clear();
+    await page.locator('#filters').getByRole('button', { name: /^Все/ }).click();
+    const dateFrom = page.getByLabel('Дата запуска от', { exact: true });
+    const dateTo = page.getByLabel('Дата запуска до', { exact: true });
+    await dateFrom.fill('2026-12-17');
+    await expect(page.locator('.run')).toHaveCount(2);
+    await expect(page.locator('.run-date')).toHaveText(['17 декабря 2026']);
+    await page.getByRole('button', { name: /^С ошибками/ }).click();
+    await expect(page.locator('.run')).toHaveCount(0);
+    await dateFrom.clear();
+    await expect(page.locator('.run-date')).toHaveText(['16 декабря 2026']);
+    await page.locator('#filters').getByRole('button', { name: /^Все/ }).click();
+    await dateTo.fill('2026-12-16');
+    await expect(page.locator('.run')).toHaveCount(1);
+    await expect(page.locator('.run-date')).toHaveText(['16 декабря 2026']);
+    await dateFrom.fill('2026-12-16');
+    await expect(page.locator('.run')).toHaveCount(1);
+    await dateTo.fill('2026-12-17');
+    await expect(page.locator('.run')).toHaveCount(3);
+    await page.getByRole('searchbox').fill('17.12.2026');
+    await expect(page.locator('.run')).toHaveCount(2);
+    await page.getByRole('button', { name: /^С ошибками/ }).click();
+    await expect(page.locator('.run')).toHaveCount(0);
+    await page.getByRole('searchbox').clear();
+    await expect(page.locator('.run')).toHaveCount(1);
+    await page.locator('#filters').getByRole('button', { name: /^Все/ }).click();
+    await dateFrom.fill('2026-12-17');
+    await dateTo.fill('2026-12-16');
+    await expect(page.locator('.run')).toHaveCount(0);
+    await expect(dateFrom).toHaveValue('2026-12-17');
+    await expect(dateTo).toHaveValue('2026-12-16');
+    await dateTo.clear();
+    await dateFrom.fill('2030-01-01');
+    await expect(page.locator('.run')).toHaveCount(0);
+    await expect(dateFrom).toHaveValue('2030-01-01');
+    await dateFrom.clear();
+    await dateTo.fill('2020-01-01');
+    await expect(page.locator('.run')).toHaveCount(0);
+    await expect(dateTo).toHaveValue('2020-01-01');
+    await dateTo.clear();
+    await expect(page.locator('.run')).toHaveCount(3);
+    await page.screenshot({ path: info.outputPath('report-dates.png'), fullPage: true });
+    await page.setViewportSize({ width: 360, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await dateFrom.fill('2026-12-16');
+    await dateTo.fill('2026-12-17');
+    await expect(page.locator('.run')).toHaveCount(3);
+    await page.screenshot({ path: info.outputPath('report-date-range-mobile.png'), fullPage: true });
+  });
+});
+
+test('Report cards keep tags, diagnostics and download choices isolated and aligned', async ({ page }, info) => {
+  const sections = ['Проекты', 'Аварии', 'Пользователи', 'Теги', 'Формулы', 'Карты', 'Отчёты', 'Настройки'];
+  const runs = [
+    { id: latestId, status: 'failed', started: Date.now(), total: 8, revision: 'ac57534', sections,
+      bytes: 1024, downloads: [{ name: 'заметка.txt', bytes: 10, url: `/runs/${latestId}/html/extra/заметка.txt` }],
+      reportUrl: `/runs/${latestId}/html/index.html`, reportArchiveUrl: `/runs/${latestId}/report.zip`, failedTraceArchiveUrl: `/runs/${latestId}/failed-traces.zip` },
+    { id: oldId, status: 'interrupted', started: Date.now() - 1000, total: 2, bytes: 1024, downloads: [], sections: ['Формулы', 'Карты'],
+      failedTraceArchiveUrl: `/runs/${oldId}/failed-traces.zip`,
+      tests: [
+        { id: 'failed', title: 'Ошибка в формуле и её исправление', status: 'failed', attachments: [{ name: 'trace', path: 'results/formula/trace.zip' }] },
+        { id: 'stopped', title: 'Прямое чтение карты и объектов требует доступа', status: 'interrupted', attachments: [] },
+      ], artifacts: [{ name: 'formula/trace.zip', bytes: 100, url: `/runs/${oldId}/artifacts/formula/trace.zip`, traceUrl: '/trace/index.html?trace=sample' }] },
+    { id: '20261217T000000000Z-00000003', status: 'passed', started: Date.now() - 2000, total: 1, bytes: 1024, downloads: [], sections: ['Теги'],
+      failedTraceArchiveUrl: `/runs/${latestId}/failed-traces.zip`,
+      selection: ['Запись значения'], reportUrl: `/runs/${latestId}/html/index.html`, reportArchiveUrl: `/runs/${latestId}/report.zip` },
+  ];
+  let revision = 100;
+  await page.routeWebSocket('**/api/updates*', () => {});
+  await page.route(/\/api\/(bootstrap|state)$/, async route => {
+    const data = await (await route.fetch()).json();
+    const state = { ...(data.state || data), revision: revision++, runs };
+    await route.fulfill({ json: route.request().url().endsWith('/bootstrap') ? { ...data, state } : state });
+  });
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(`${url}/#reports`);
+  const first = page.locator(`.run[data-id="${latestId}"]`);
+  const interrupted = page.locator(`.run[data-id="${oldId}"]`);
+  const successful = page.locator('.run').last();
+  await expect(first.locator('.run-section:visible')).toHaveCount(3);
+  const toggle = first.getByRole('button', { name: 'Ещё 5', exact: true });
+  await toggle.click();
+  await expect(first.locator('.run-section:visible')).toHaveCount(8);
+  await page.locator('#refresh').click();
+  await expect(first.getByRole('button', { name: 'Свернуть', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await first.getByRole('button', { name: 'Свернуть', exact: true }).click();
+  await expect(first.locator('.run-section:visible')).toHaveCount(3);
+  await expect(page).toHaveURL(`${url}/#reports`);
+  await first.locator('summary').click();
+  await expect(first.getByText('Сохранённые файлы', { exact: true })).toHaveCount(0);
+  await expect(first.locator('.saved-files, .run-diagnostics')).toHaveCount(0);
+  await expect(first.locator('.run-properties')).toContainText('Версия ac57534');
+  await interrupted.locator('.run-title').click();
+  await expect(interrupted.locator('.diagnostic-test-name')).toHaveText(['Ошибка в формуле и её исправление', 'Прямое чтение карты и объектов требует доступа']);
+  await expect(interrupted.getByRole('button', { name: 'Открыть', exact: true })).toBeDisabled();
+  await expect(interrupted.locator('.diagnostic-test-actions').getByRole('button', { name: 'Скачать', exact: true })).toBeDisabled();
+  await expect(interrupted.getByText('Файлы запуска', { exact: true })).toHaveCount(0);
+  await expect(interrupted.getByRole('link', { name: 'Открыть', exact: true })).toHaveAttribute('href', '/trace/index.html?trace=sample');
+  await expect(interrupted.locator('.run-actions').getByRole('link', { name: 'Скачать', exact: true })).toBeVisible();
+  await expect(successful.getByRole('button', { name: /Скачать/ })).toHaveCount(0);
+  const downloading = page.waitForEvent('download');
+  await successful.getByRole('link', { name: 'Скачать', exact: true }).click();
+  expect(await (await downloading).failure()).toBeNull();
+  const actionGaps = await page.locator('.diagnostic-test').evaluateAll(rows => rows.map(row => row.querySelector('.diagnostic-test-actions')!.getBoundingClientRect().x - row.querySelector('.diagnostic-test-status')!.getBoundingClientRect().right));
+  for (const gap of actionGaps) expect(gap).toBeCloseTo(16, 0);
+  const actionPositions = await page.locator('.run-actions').evaluateAll(rows => rows.map(row => ['.run-download', '.run-pin', '.run-delete'].map(selector => row.querySelector(selector)!.getBoundingClientRect().x)));
+  expect(actionPositions[0]).toEqual(actionPositions[1]);
+  expect(actionPositions[1]).toEqual(actionPositions[2]);
+  const title = await first.locator('.run-title').boundingBox();
+  const meta = await first.locator('.run-meta').boundingBox();
+  const tags = await first.locator('.run-card-sections').boundingBox();
+  expect(meta!.y).toBeGreaterThanOrEqual(title!.y + title!.height);
+  expect(tags!.y).toBeGreaterThanOrEqual(meta!.y + meta!.height);
+  const open = first.getByRole('button', { name: 'Скачать отчёт', exact: true });
+  await open.click();
+  const menu = page.getByRole('menu', { name: 'Скачать отчёт', exact: true });
+  await expect(menu.getByRole('menuitem')).toHaveCount(2);
+  await menu.getByRole('menuitem').first().hover();
+  await expect(menu.getByRole('menuitem').first()).toHaveCSS('text-decoration-line', 'none');
+  const onTop = await menu.evaluate(node => {
+    const bounds = node.getBoundingClientRect();
+    const blocker = document.createElement('button');
+    blocker.style.cssText = `position:fixed;left:${bounds.left}px;top:${bounds.top}px;width:${bounds.width}px;height:${bounds.height}px;z-index:2147483647`;
+    document.body.append(blocker);
+    const result = !!document.elementFromPoint(bounds.left + 20, bounds.top + 20)?.closest('#report-download');
+    blocker.remove();
+    return result;
+  });
+  expect(onTop).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(menu).not.toBeVisible();
+  await expect(open).toBeFocused();
+  await open.press('ArrowDown');
+  await expect(menu.getByRole('menuitem').first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.getByRole('menuitem').last()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await open.click();
+  await page.mouse.click(5, 5);
+  await expect(menu).not.toBeVisible();
+  for (const theme of ['dark-mode', 'light-mode']) {
+    await page.evaluate(theme => { document.documentElement.classList.toggle('dark-mode', theme === 'dark-mode'); }, theme);
+    await page.screenshot({ path: info.outputPath(`report-cards-${theme}.png`), fullPage: true });
+  }
+  await page.setViewportSize({ width: 360, height: 900 });
+  await open.click();
+  await expect(menu).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.keyboard.press('Escape');
+  expect(errors).toEqual([]);
 });
 
 test('Navigation keeps local state and opens documentation with native modified clicks', async ({ page }) => {
@@ -888,11 +1070,11 @@ test('Report retention settings, pinning and deletion', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Сохранение шрифта', exact: true })).toBeVisible();
   const clickable = page.locator(`[data-id="${oldId}"]`);
   const opened = page.context().waitForEvent('page');
-  await clickable.click({ button: 'middle', position: { x: 10, y: 10 } });
+  await clickable.locator('.run-heading').click({ button: 'middle', position: { x: 10, y: 10 } });
   const report = await opened;
   await expect(report).toHaveURL(`${url}/runs/${oldId}/html/index.html`);
   await report.close();
-  await clickable.click({ position: { x: 10, y: 10 } });
+  await clickable.locator('.run-heading').click({ position: { x: 10, y: 10 } });
   await expect(page).toHaveURL(`${url}/runs/${oldId}/html/index.html`);
   await page.goBack();
   await expect(clickable).toBeVisible();
@@ -922,8 +1104,9 @@ test('Report retention settings, pinning and deletion', async ({ page }) => {
   const storageState = await (await page.request.get(url + '/api/storage')).json();
   const recalculated = await page.request.post(url + '/api/storage/recalculate', { data: {}, headers: { 'X-Report-Token': storageState.state.token, Origin: url } });
   expect(recalculated.status()).toBe(202);
-  await expect(clickable.locator('.run-diagnostics')).toBeVisible();
-  await expect(clickable.getByRole('link', { name: /runtime.txt/ })).toBeVisible();
+  await expect(clickable.locator('.run-diagnostics')).toHaveCount(0);
+  await expect(clickable.getByRole('link', { name: /runtime.txt/ })).toHaveCount(0);
+  expect(await (await page.request.get(`${url}/runs/${oldId}/html/extra/runtime.txt`)).text()).toBe('temporary');
   for (const [theme, background] of [['dark-mode', 'rgb(18, 18, 18)'], ['light-mode', 'rgb(255, 255, 255)']]) {
     await page.evaluate(value => localStorage.setItem('theme', value), theme);
     await page.reload();
@@ -987,7 +1170,8 @@ test('Report retention settings, pinning and deletion', async ({ page }) => {
 
   const latest = page.locator(`[data-id="${latestId}"]`);
   await latest.locator('summary').click();
-  await expect(latest.getByRole('link', { name: /заметка.txt/ })).toBeVisible();
+  await expect(latest.getByRole('link', { name: /заметка.txt/ })).toHaveCount(0);
+  expect(await (await page.request.get(`${url}/runs/${latestId}/html/extra/заметка.txt`)).text()).toBe('Сохранённый файл');
   await latest.getByRole('button', { name: 'Удалить', exact: true }).click();
   await confirmation.getByRole('button', { name: 'Удалить', exact: true }).click();
   await expect(page.getByText('Прогоны не найдены', { exact: true })).toBeVisible();
@@ -1016,16 +1200,21 @@ test('Interrupted report cards retain diagnostics without duplicating execution 
   await expect(card).toContainText('Прерван');
   await expect(card.getByText('HTML-отчёт не сформирован', { exact: true })).toBeVisible();
   await expect(card.locator('summary')).toHaveText('Диагностика');
-  await card.click({ position: { x: 10, y: 10 } });
+  await card.locator('.run-title').click();
   await expect(card.locator('details')).toHaveAttribute('open', '');
   await expect(card.locator('.test-status, .test-results')).toHaveCount(0);
-  await expect(card).not.toContainText('Сохранить имя');
+  await expect(card.locator('.diagnostic-test-name')).toHaveText(['Сохранить имя', 'Открыть форму']);
+  await expect(card.locator('.diagnostic-test-status')).toHaveText(['Ошибка', 'Прерван']);
+  await expect(card.getByRole('button', { name: 'Открыть', exact: true })).toHaveCount(2);
+  await expect(card.getByRole('button', { name: 'Открыть', exact: true }).first()).toBeDisabled();
+  await expect(card.locator('.diagnostic-test').last()).toHaveCSS('border-bottom-width', '0px');
   await expect(card).not.toContainText('Ожидалось сохранённое имя');
   await expect(card.locator('summary')).toHaveText('Диагностика');
   const downloading = page.waitForEvent('download');
-  await card.locator('.diagnostic-file').getByRole('link', { name: 'Скачать', exact: true }).click();
+  await card.getByRole('button', { name: 'Скачать отчёт', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Архив', exact: true }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toBe('ответ.txt');
+  expect(download.suggestedFilename()).toBe(`${id}-archive.zip`);
   expect(await download.failure()).toBeNull();
   await page.screenshot({ path: testInfo.outputPath('partial-results.png'), fullPage: true });
   await page.reload();
@@ -1034,6 +1223,93 @@ test('Interrupted report cards retain diagnostics without duplicating execution 
   const state = await (await page.request.get(`${url}/api/state`)).json();
   expect(state.runs.find((run: { id: string }) => run.id === id).tests.map((item: { status: string }) => item.status))
     .toEqual(['passed', 'failed', 'interrupted', 'notRun']);
+  expect(errors).toEqual([]);
+});
+
+test('Interrupted traces recover into a separate ZIP and enable downloads', async ({ page, browser }) => {
+  test.setTimeout(60_000);
+  const id = '20261217T000000000Z-00000007';
+  const directory = join(root, 'runs', id);
+  const recording = join(directory, 'results', '.playwright-artifacts-0', 'traces');
+  mkdirSync(recording, { recursive: true });
+  const originalZip = join(directory, 'source.zip');
+  await recordTrace(browser, originalZip);
+  const { yauzl } = createRequire(resolve('package.json'))('playwright-core/lib/utilsBundle');
+  const zip = await new Promise<any>((accept, reject) => yauzl.fromBuffer(readFileSync(originalZip), { lazyEntries: true }, (error: Error | null, zip: unknown) => error ? reject(error) : accept(zip)));
+  await new Promise<void>((accept, reject) => {
+    zip.on('error', reject);zip.on('end', accept);
+    zip.on('entry', (entry: { fileName: string }) => zip.openReadStream(entry, (error: Error | null, stream: NodeJS.ReadableStream) => {
+      if (error) return reject(error);
+      const chunks: Buffer[] = [];stream.on('data', chunk => chunks.push(Buffer.from(chunk)));stream.on('error', reject);
+      stream.on('end', () => {
+        const name = entry.fileName.endsWith('.trace') ? 'one.trace' : entry.fileName.endsWith('.network') ? 'one.network' : entry.fileName;
+        if (name.startsWith('resources/') || /^one\.(trace|network)$/.test(name)) {
+          const target = join(recording, name);
+          mkdirSync(join(target, '..'), { recursive: true });
+          writeFileSync(target, Buffer.concat(chunks));
+        }
+        zip.readEntry();
+      });
+    }));zip.readEntry();
+  });
+  rmSync(originalZip);
+  const original = readFileSync(join(recording, 'one.trace'));
+  writeFileSync(join(directory, 'run.json'), JSON.stringify({ managedBy: 'scada-playwright-html-v1', id,
+    started: Date.now(), status: 'interrupted', reportReady: false, name: 'Проверка восстановления',
+    tests: [{ id: 'one', title: 'Проверка диагностики', status: 'interrupted', retry: 0, attachments: [] }] }));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(`${url}/#reports`);
+  const card = page.locator(`[data-id="${id}"]`);
+  const trigger = card.getByRole('button', { name: 'Скачать отчёт', exact: true });
+  await trigger.click();
+  const menu = page.locator('#report-download');
+  const traces = menu.getByRole('menuitem', { name: 'Только трейсы', exact: true });
+  await expect(traces).toBeDisabled();
+  await traces.click({ force: true });
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await trigger.press('ArrowDown');
+  await expect(menu.getByRole('menuitem', { name: 'Архив', exact: true })).toBeFocused();
+  const downloading = page.waitForEvent('download');
+  await page.keyboard.press('Enter');
+  expect((await downloading).suggestedFilename()).toBe(`${id}-archive.zip`);
+  await card.locator('summary').click();
+  await expect(card.getByRole('link', { name: 'Открыть', exact: true })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Открыть', exact: true })).toBeDisabled();
+  await expect(card.locator('.diagnostic-test-actions').getByRole('button', { name: 'Скачать', exact: true })).toBeDisabled();
+  const recoveryBounds = await card.locator('.diagnostic-test-recovery').boundingBox();
+  const statusBounds = await card.locator('.diagnostic-test-status').boundingBox();
+  expect(recoveryBounds!.x - statusBounds!.x - statusBounds!.width).toBeCloseTo(16, 0);
+  const controlsBounds = await card.locator('.diagnostic-test-actions').boundingBox();
+  expect(controlsBounds!.x - recoveryBounds!.x - recoveryBounds!.width).toBeCloseTo(16, 0);
+  await expect(card.getByRole('button', { name: 'Восстановить', exact: true })).toHaveCSS('border-top-width', '0px');
+  await card.getByRole('button', { name: 'Восстановить', exact: true }).click();
+  await expect(card.locator('.diagnostic-test-status')).toHaveText('Частично восстановлен');
+  await expect(card.locator('.run-meta')).toContainText('Прерван');
+  await expect(card.getByRole('button', { name: 'Восстановить', exact: true })).toHaveCount(0);
+  expect(readFileSync(join(recording, 'one.trace'))).toEqual(original);
+  const opened = page.context().waitForEvent('page');
+  await card.getByRole('link', { name: 'Открыть', exact: true }).click();
+  const viewer = await opened;
+  try {
+    await expect(viewer).toHaveTitle(/Trace Viewer/);
+    await expect(viewer.getByRole('treeitem', { name: /Set content/ })).toBeVisible();
+    await expect(viewer.getByText('Could not load trace', { exact: false })).toHaveCount(0);
+    await expect(page).toHaveURL(`${url}/#reports`);
+  } finally { await viewer.close(); }
+  const single = page.waitForEvent('download');
+  await card.locator('.diagnostic-test-actions').getByRole('link', { name: 'Скачать', exact: true }).click();
+  expect(await (await single).failure()).toBeNull();
+  await trigger.click();
+  await expect(traces).toBeEnabled();
+  await expect(menu.getByRole('menuitem')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await card.locator('summary').click();
+  await expect(card.locator('.diagnostic-test-status')).toHaveText('Частично восстановлен');
+  await page.setViewportSize({ width: 360, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -1050,7 +1326,7 @@ test('A diagnostic-only run opens its trace and downloads its remaining files', 
   const card = page.locator(`[data-id="${id}"]`);
   await expect(card.getByText('HTML-отчёт не сформирован', { exact: true })).toBeVisible();
   await expect(card.locator('summary')).toHaveText('Диагностика');
-  await card.click({ position: { x: 10, y: 10 } });
+  await card.locator('.run-title').click();
   await expect(card.getByText('Проверка входа/trace.zip', { exact: false })).toBeVisible();
   const opened = page.context().waitForEvent('page');
   await card.getByRole('link', { name: 'Открыть trace', exact: true }).click();
@@ -1062,10 +1338,11 @@ test('A diagnostic-only run opens its trace and downloads its remaining files', 
     await expect(viewer.getByText('Could not load trace', { exact: false })).toHaveCount(0);
   } finally { await viewer.close(); }
   const downloading = page.waitForEvent('download');
-  await card.getByRole('link', { name: 'Скачать все файлы', exact: true }).click();
+  await card.getByRole('button', { name: 'Скачать отчёт', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Архив', exact: true }).click();
   const download = await downloading;
   expect(await download.failure()).toBeNull();
-  expect(download.suggestedFilename()).toBe(`${id}-artifacts.zip`);
+  expect(download.suggestedFilename()).toBe(`${id}-archive.zip`);
 });
 
 test('Failed traces download together and open from a dropped bundle', async ({ page, browser }) => {
@@ -1085,7 +1362,7 @@ test('Failed traces download together and open from a dropped bundle', async ({ 
   const { yazl } = createRequire(resolve('package.json'))('playwright-core/lib/utilsBundle');
   const report = new yazl.ZipFile();
   report.addBuffer(Buffer.from(JSON.stringify({ files: [{ fileId: 'one' }] })), 'report.json');
-  report.addBuffer(Buffer.from(JSON.stringify({ tests: [{ title: 'Сохранение отчёта', projectName: 'user', outcome: 'unexpected',
+  report.addBuffer(Buffer.from(JSON.stringify({ tests: [{ testId: 'one', title: 'Сохранение отчёта', projectName: 'user', outcome: 'unexpected',
     results: [0, 1].map(retry => ({ status: 'failed', retry, attachments: [{ name: 'trace', path: `data/a${retry}.zip` }] })) }] })), 'one.json');
   const chunks: Buffer[] = [];
   const ready = new Promise<void>(resolve => { report.outputStream.on('data', (chunk: Buffer) => chunks.push(chunk)); report.outputStream.on('end', resolve); });
@@ -1095,24 +1372,36 @@ test('Failed traces download together and open from a dropped bundle', async ({ 
   writeFileSync(join(directory, 'html', 'data', 'a0.zip'), readFileSync(trace));
   writeFileSync(join(directory, 'html', 'data', 'a1.zip'), readFileSync(retry));
   writeFileSync(join(directory, 'html', 'index.html'), `<template id="playwrightReportBase64">data:application/zip;base64,${Buffer.concat(chunks).toString('base64')}</template>`);
+  mkdirSync(join(directory, 'html', 'extra', '.playwright-artifacts-0'), { recursive: true });
+  writeFileSync(join(directory, 'html', 'extra', '.playwright-artifacts-0', 'frame.jpeg'), 'intermediate frame');
   rmSync(join(directory, 'results'), { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(url);
+  const failedCard = page.locator(`[data-id="${id}"]`);
+  await expect(failedCard.locator('summary')).toHaveText('Диагностика');
+  await failedCard.locator('summary').click();
+  await expect(failedCard.locator('.diagnostic-test-actions a')).toHaveCount(4);
+  await expect(failedCard.locator('.diagnostic-tests')).toHaveCSS('border-top-width', '1px');
+  const singleDownload = page.waitForEvent('download');
+  await failedCard.getByRole('link', { name: 'Скачать · попытка 2', exact: true }).click();
+  expect(await (await singleDownload).failure()).toBeNull();
   await page.locator(`[data-id="${id}"]`).getByRole('button', { name: 'Скачать отчёт', exact: true }).click();
   const downloadDialog = page.locator('#report-download');
-  await downloadDialog.locator('h2').click();
+  await downloadDialog.getByRole('menuitem').first().focus();
   await expect(downloadDialog).toBeVisible();
   await page.mouse.click(8, 8);
   await expect(downloadDialog).not.toBeVisible();
   await page.locator(`[data-id="${id}"]`).getByRole('button', { name: 'Скачать отчёт', exact: true }).click();
   const fullDownloadEvent = page.waitForEvent('download');
-  await page.getByRole('link', { name: 'Полный HTML-отчёт', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Архив', exact: true }).click();
   const fullDownload = await fullDownloadEvent;
   expect(await fullDownload.failure()).toBeNull();
   expect(fullDownload.suggestedFilename()).toBe(`${id}-report.zip`);
+  await expect(page.locator('#report-download-options a')).toHaveCount(2);
+  await page.locator(`[data-id="${id}"]`).getByRole('button', { name: 'Скачать отчёт', exact: true }).click();
   const downloadEvent = page.waitForEvent('download');
-  await page.getByRole('link', { name: 'Только трейсы ошибок', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Только трейсы', exact: true }).click();
   const download = await downloadEvent;
   expect(await download.failure()).toBeNull();
   expect(download.suggestedFilename()).toBe(`${id}-failed-traces.zip`);
@@ -1165,9 +1454,8 @@ test('Diagnostics opens a complete HTML report with screenshots and traces', asy
   expect(result.status, result.stdout + result.stderr).toBe(1);
   writeFileSync(join(directory, 'run.json'), JSON.stringify({ managedBy: 'scada-playwright-html-v1', id, started: Date.now(), status: 'failed', total: 1 }));
   await page.goto(url);
-  await page.locator(`[data-id="${id}"]`).getByRole('button', { name: 'Скачать отчёт', exact: true }).click();
   const downloading = page.waitForEvent('download');
-  await page.getByRole('link', { name: 'Полный HTML-отчёт', exact: true }).click();
+  await page.locator(`[data-id="${id}"]`).getByRole('link', { name: 'Скачать', exact: true }).click();
   const download = await downloading;
   const path = await download.path();
   if (!path) throw new Error('Report not downloaded');

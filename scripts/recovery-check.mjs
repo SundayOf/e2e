@@ -48,7 +48,7 @@ writeFileSync(path('scenario.spec.ts'), `
           if (ids.group) identities.push({ kind: 'group_users', id: ids.group });
         }
       }
-      writeFileSync(${JSON.stringify(path('ready.json'))}, JSON.stringify({ file: this.file, ...state, identities }), { flag: 'wx' });
+      writeFileSync(${JSON.stringify(path('ready.json'))}, JSON.stringify({ file: this.file, pid: process.pid, ...state, identities }), { flag: 'wx' });
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);
     };
   }
@@ -150,6 +150,18 @@ finally {
 }
 if (!failure) {
   if (await inspect('before') !== 0) failure = new Error('Old IDs must exist before recovery; see before.log');
+}
+if (existsSync(path('ready.json'))) {
+  const { pid } = JSON.parse(readFileSync(path('ready.json'), 'utf8'));
+  assert.ok(Number.isSafeInteger(pid) && pid > 0);
+  let alive = true;
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    try { process.kill(pid, 0); }
+    catch (error) { if (error.code !== 'ESRCH') throw error; alive = false; break; }
+    await setTimeout(100);
+  }
+  assert.equal(alive, false, 'Interrupted worker must exit before retrying its recovery lock');
 }
 const rerun = run('recovered', true);
 const recoveredCode = await rerun.completed;

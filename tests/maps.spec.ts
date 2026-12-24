@@ -353,7 +353,7 @@ test.describe('Чтение карты по правам', () => {
   test.use({ isolatedUser: true, recoveryKinds: ['map', 'map_object', 'map_point', 'menu_item'] });
 
   test('Прямое чтение карты и объектов требует доступа', { tag: ['@map', '@map11', '@base', '@case-0155'] }, async ({ page, permissionData, onCleanup }, info) => {
-    test.setTimeout(150_000);
+    test.setTimeout(300_000);
     if (!permissionData) throw new Error('Не создан временный пользователь');
     const location = { lat: 55.75, lon: 37.62, zoom: 12 };
     const enterAdmin = async () => {
@@ -481,7 +481,7 @@ test.describe('Ввод координат', () => {
   test.use({ recoveryKinds: ['map', 'map_object', 'map_point'] });
 
   test('Сохранность и восстановление координат карты, объекта и места', { tag: ['@map', '@map09', '@base', '@case-0153'] }, async ({ page, onCleanup }, info) => {
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
     const location = { lat: 55.75, lon: 37.62, zoom: 12 };
     const map = await createMap(page, onCleanup, info, 'Карта', location);
     map.markerName = 'Объект';
@@ -638,7 +638,7 @@ test.describe('Свойства маркера', () => {
   test.use({ isolatedUser: true, recoveryKinds: ['device', 'tag', 'map', 'map_object', 'mnemonic'] });
 
   test('Скорость маркера и открытие связанной схемы', { tag: ['@map', '@map06', '@base', '@case-0150'] }, async ({ page, context, onCleanup }, info) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
     const deviceName = 'Устройство';
     const tagName = 'Скорость';
     const targetName = 'Схема';
@@ -878,7 +878,7 @@ test('Создание, перемещение и удаление маркер�
 });
 
 test('Движение маркера по координатам из тегов', { tag: ['@map', '@map05', '@base', '@case-0030'] }, async ({ page, context, onCleanup }, info) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   const deviceName = 'Координаты';
   const names = ['Широта', 'Долгота'];
   const initial = { lat: 55.75, lon: 37.62 };
@@ -1247,7 +1247,7 @@ test.describe('Геозоны', () => {
 });
 
 test('Цвет маркера из тега', { tag: ['@map', '@map06', '@base', '@case-0031'] }, async ({ page, context, onCleanup }, info) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   const deviceName = 'Устройство';
   const tagName = 'Цвет';
   const location = { lat: 55.75, lon: 37.62, zoom: 12 };

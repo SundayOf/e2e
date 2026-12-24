@@ -1,6 +1,7 @@
 import { expect, test } from './helpers/test';
 import type { Locator } from '@playwright/test';
 import { requireOwned, saveOwned } from './helpers/owned';
+import { expectDeviceUpdating } from './helpers/device-health';
 import {
   ensureProject, ensureVirtualTag, openDeviceTree, openProject, projectName, setTagValue, signIn,
 } from './helpers/scada';
@@ -142,6 +143,7 @@ test('Создание устройства с тегами внутри гру�
   let controlId = '';
   await test.step('Открыть дерево заново и записать значения тегов', async () => {
     await readHierarchy();
+    await expectDeviceUpdating(page, device);
     await openTags();
     await ensureVirtualTag(page, { id: 2, name: 'Тег', type: 'Float' });
     await ensureVirtualTag(page, { id: 3, name: 'Давление', type: 'Float' });

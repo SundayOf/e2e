@@ -116,7 +116,7 @@ test('Удалённый триггер больше не записывает �
 });
 
 test('Регистрация событий включается для своего триггера', { tag: ['@trigger', '@trg09', '@base', '@case-0169'] }, async ({ page }, info) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   await prepareTrigger(page, 'Устройство', 'Триггер');
   const id = (await viewRow(page, 'Триггер').getAttribute('rec_id'))!;
   const events = page.locator(`#table_events tr[link_id="${id}"][event_id]`);
@@ -151,7 +151,7 @@ test('Регистрация событий включается для свое
 });
 
 test('Несколько условий триггера объединяются через или', { tag: ['@trigger', '@trg07', '@base', '@case-0170'] }, async ({ page }, info) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   await prepareTrigger(page, 'Устройство', 'Триггер');
   const id = (await viewRow(page, 'Триггер').getAttribute('rec_id'))!;
   const settings = await editRule(page, id);

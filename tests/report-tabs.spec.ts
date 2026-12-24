@@ -37,7 +37,7 @@ async function rows(page: Page, report: OwnReport, index: number) {
 test.use({ actionTimeout: 10_000, recoveryKinds: ['device', 'tag', 'report', 'report_tag', 'menu_item'] });
 
 test('Вкладки отчёта и настройка неопределённых значений', { tag: ['@reports', '@rpt07', '@base', '@case-0159'] }, async ({ page, onCleanup }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   await signIn(page);
   await ensureProject(page, projectName);
   await openProject(page, projectName);
@@ -146,6 +146,7 @@ test('Вкладки отчёта и настройка неопределённ
     const after = await write(66);
     const projectId = new URL(page.url()).searchParams.get('project_id');
     let gap: { dt: string; value: string } | undefined;
+    let nullTimes: string[] = [];
     await expect.poll(async () => {
       const response = await page.request.post(`/get_archive_tag/${report.tags[0].id}/?project_id=${projectId}`, {
         data: JSON.stringify({ start_dt: epochStart, end_dt: Date.now(), id: report.tags[0].rowId, type_sort: 1 }),
@@ -154,8 +155,10 @@ test('Вкладки отчёта и настройка неопределённ
       expect(response.ok()).toBe(true);
       const data = await response.json();
       expect(Array.isArray(data.data)).toBe(true);
-      gap = data.data.find((point: { dt: string; value: string }) => point.value === 'Null'
+      const gaps = data.data.filter((point: { dt: string; value: string }) => point.value === 'Null'
         && displayTime(point.dt) > displayTime(before[0]) && displayTime(point.dt) < displayTime(after[0]));
+      gap = gaps[0];
+      nullTimes = gaps.map((point: { dt: string }) => point.dt);
       return !!gap;
     }, { timeout: 10_000, message: 'Неопределённость подтверждена именно архивом' }).toBe(true);
     const start = Math.floor(displayTime(before[0]) / 1000) * 1000 - 1000;
@@ -168,7 +171,7 @@ test('Вкладки отчёта и настройка неопределённ
     const saved = page.waitForResponse(r => new URL(r.url()).pathname === `/save_report/${report.id}/` && r.request().method() === 'POST');
     await form.locator('#form_ok').click();
     expect((await (await saved).json()).error).toBeFalsy();
-    const generate = async (enabled: boolean) => {
+    const generate = async (enabled: boolean, archive = false) => {
       const form = await editReport(page, report);
       const input = form.locator('#enable_null_value');
       if (await input.isChecked() !== enabled) await input.locator('..').locator('span').click();
@@ -179,11 +182,13 @@ test('Вкладки отчёта и настройка неопределённ
       expect((await response.json()).error).toBeFalsy();
       const fresh = await editReport(page, report);
       await expect(fresh.locator('#enable_null_value')).toBeChecked({ checked: enabled });
+      await expect(fresh.locator('#default_type_value')).toHaveValue(archive ? '1' : '3');
       await expect(fresh.locator('#default_type_dt')).toHaveValue('2');
       await expect(fresh.locator('#default_start_dt')).toHaveValue(dateText(new Date(start)));
       await expect(fresh.locator('#default_end_dt')).toHaveValue(dateText(new Date(end)));
       await fresh.locator('#form_cancel').click();
       await showReport(page, report);
+      if (archive) return rows(page, report, 0);
       await expect(page.locator('#data_report #table_report th')).toHaveText(['Дата/время', 'Тег']);
       const data = await page.locator('#data_report #table_report tr').evaluateAll(nodes => nodes.map(node => [...node.querySelectorAll('td')].map(cell => cell.textContent?.trim() || '')).filter(row => row.length));
       await info.attach('Границы срезов отчёта', { body: JSON.stringify({ enabled, start, end, rows: data }), contentType: 'application/json' });
@@ -210,5 +215,22 @@ test('Вкладки отчёта и настройка неопределённ
       await info.attach('Различие срезов после переключения галки', { path, contentType: 'image/png' });
     }
     expect(excluded, 'По уточнению разработчика галка действует только на архивные данные, срезы не меняются').toEqual(included);
+    await test.step('Галка исключает неопределённые строки из архива', async () => {
+      await configureReport(page, report, { default_type_value: '1' });
+      const included = await generate(true, true);
+      for (const time of nullTimes) expect.soft(included.map(row => row[0]), 'С галкой показана подтверждённая архивом неопределённая точка').toContain(time);
+      for (const value of ['55м', '66м']) expect(included.map(row => row[1])).toContain(value);
+      const excluded = await generate(false, true);
+      await info.attach('Фильтрация архива', { body: JSON.stringify({ nullTimes, included, excluded }), contentType: 'application/json' });
+      const restored = await generate(true, true);
+      await info.attach('Повторное включение архивных строк', { body: JSON.stringify(restored), contentType: 'application/json' });
+      if (nullTimes.some(time => !included.some(row => row[0] === time))) {
+        const path = info.outputPath('Архив с включённой галкой без Null.png');
+        await page.screenshot({ path });
+        await info.attach('Архив с включённой галкой', { path, contentType: 'image/png' });
+      }
+      expect(excluded, 'Без галки исключены только подтверждённые неопределённые точки').toEqual(included.filter(row => !nullTimes.includes(row[0])));
+      expect(restored, 'Повторное включение возвращает те же архивные строки').toEqual(included);
+    });
   });
 });

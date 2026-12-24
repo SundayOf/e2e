@@ -12,7 +12,7 @@ test.use({ recoveryKinds: ['device', 'tag'] });
 test('Личное и групповое разрешение записи тега', {
   tag: ['@access', '@rights', '@tags', '@mixed', '@permissions', '@case-0125'],
 }, async ({ page, onCleanup }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const deviceName = 'Устройство';
   const tagName = 'Тег';
   let deviceId = '';

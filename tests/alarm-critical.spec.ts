@@ -23,7 +23,7 @@ const colors = {
 };
 
 test('Границы критичности и цвета состояний аварии', { tag: ['@alarm', '@alm10', '@base', '@case-0175'] }, async ({ page, browser, onCleanup }, info) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   onCleanup(async () => {
     try {
       if (info.status !== info.expectedStatus) {

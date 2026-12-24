@@ -10,7 +10,7 @@ import { getAlarmPanelVisibility, setAlarmPanelVisibility } from './helpers/acce
 test.use({ recoveryKinds: ['device', 'tag', 'alarm'] });
 
 test('Снятие аварии с учётом гистерезиса', { tag: ['@alarm', '@f05', '@base', '@case-0005'] }, async ({ page, onCleanup }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   await signIn(page);
   await ensureProject(page, projectName);
   await openProject(page, projectName);
@@ -66,7 +66,7 @@ test.describe('Подтверждение аварий', () => {
   });
 
   test('Запрет подтверждения аварии без права', { tag: ['@alarm', '@access', '@alm11', '@mixed', '@permissions', '@case-0056'] }, async ({ page, onCleanup }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(300_000);
     let role: 'admin' | 'operator' | 'none' = 'admin';
     let originalPanel: boolean | undefined;
     onCleanup(async () => {

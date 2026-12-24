@@ -4,6 +4,7 @@ export async function mockApp(page, mode) {
   const ids = { project: 'a'.repeat(32), group: 'b'.repeat(32), user: 'c'.repeat(32), foreign: 'f'.repeat(32) };
   const flags = value => Object.fromEntries([...rights, 'select_projects', 'is_access_code', 'enabled', 'enable_edit', 'change_password'].map(id => [id, value]));
   const state = { login: '', writes: [], objects: ['Существующий объект'],
+    projectObjects: { [ids.foreign]: ['Существующая схема'], [ids.project]: ['Тестовая схема'] },
     project: [{ id: ids.foreign, name: 'Другой проект' }],
     group: [{ id: ids.foreign, name: 'Другая группа', flags: flags(false) }],
     user: [{ id: ids.foreign, login: 'foreign_user', name: 'Другой пользователь', password: 'unchanged', flags: flags(false), defaultProjectId: '0' }],
@@ -11,16 +12,27 @@ export async function mockApp(page, mode) {
     access: { user: { [ids.foreign]: true, [ids.user]: false }, group: { [ids.foreign]: true, [ids.group]: false } },
     panels: { user: { [ids.foreign]: [true, false], [ids.project]: [false, false] }, group: { [ids.foreign]: [false, true], [ids.project]: [false, false] } },
   };
-  if (mode !== 'missing') {
+  if (!['missing', 'late-project'].includes(mode)) {
     state.project.push({ id: ids.project, name: target.project });
     state.group.push({ id: ids.group, name: target.group, flags: { ...flags(false), is_access_code: true } });
     state.user.push({ id: ids.user, login: target.login, name: 'Прежнее имя', password: mode === 'wrong-password' ? 'different-password' : target.password,
       flags: { ...flags(false), is_access_code: true }, defaultProjectId: '0' });
   }
-  if (mode === 'duplicate') {
-    state.project = state.project.filter(row => row.id !== ids.project);
-    state.group.push({ id: 'd'.repeat(32), name: target.group, flags: flags(false) });
+  const duplicates = mode === 'duplicate-all' ? ['project', 'group', 'user']
+    : mode.startsWith('duplicate-') ? [mode.slice(10)]
+    : ['delete-failed', 'delete-kept'].includes(mode) ? ['project'] : [];
+  for (const kind of duplicates) {
+    const original = state[kind].find(row => row.id === ids[kind]);
+    const id = ({ project: 'd', group: 'e', user: '9' })[kind].repeat(32);
+    state[kind].push({ ...original, flags: { ...original.flags }, id });
+    if (kind === 'project') {
+      state.projectObjects[id] = ['Другая тестовая схема'];
+      for (const type of ['user', 'group']) state.panels[type][id] = [false, false];
+    }
   }
+  let serial = 16;
+  let projectReads = 0;
+  let deleteFailed = false;
   const formId = kind => ({ project: 'form_edit_project', user: 'form_edit_user', group: 'form_edit_group_users' })[kind];
   const listPath = kind => ({ project: '/edit_projects/', user: '/edit_users/', group: '/edit_groups_users/' })[kind];
   const savePath = kind => ({ project: 'save_project', user: 'save_user', group: 'save_group_users' })[kind];
@@ -41,7 +53,7 @@ export async function mockApp(page, mode) {
       : state.project.map(project => `<tr id="${project.id}"><td></td><th>${project.name}</th>${state.panels[kind][project.id].map(value => `<td class="${value ? 'check' : 'uncheck'} tbl" onclick="this.classList.toggle('check');this.classList.toggle('uncheck')"></td>`).join('')}</tr>`).join('');
     return `<div id="${id}"><table id="${category === 'panels' ? 'table_option_projects' : 'choices'}">${rows}</table><button id="form_ok" onclick="saveRel('${type}','${owner}')">Ок</button><button id="form_cancel" onclick="document.querySelector('#forms').replaceChildren()">Отмена</button></div>`;
   };
-  const shell = `<div id="div_msg" hidden></div><div id="panel_right">${[['Проекты', 'project'], ['Пользователи', 'user'], ['Группы', 'group']].map(([title, kind]) => `<button title="${title}" onclick="list('${kind}')">${title}</button>`).join('')}</div><button title="Выбор проекта" onclick="selectProjects()">Выбор проекта</button><div id="prjName"></div><button id="logout" onclick="document.querySelector('#my_confirm').hidden=false">Выход</button><div id="my_confirm" hidden>Вы действительно хотите выйти?<button id="btn_ok_confirm" onclick="location.href='/login/'">Ок</button></div><div id="content"></div><div id="forms"></div><div id="panel_bottom">Аварии и события</div>`;
+  const shell = `<div id="div_msg" hidden></div><div id="panel_right">${[['Проекты', 'project'], ['Пользователи', 'user'], ['Группы', 'group']].map(([title, kind]) => `<button title="${title}" onclick="list('${kind}')">${title}</button>`).join('')}</div><button title="Выбор проекта" onclick="selectProjects()">Выбор проекта</button><div id="prjName"></div><button id="logout" onclick="document.querySelector('#my_confirm').hidden=false">Выход</button><div id="my_confirm" hidden>Вы действительно хотите выйти?<button id="btn_ok_confirm" onclick="location.href='/login/'">Ок</button></div><div id="content"></div><div id="forms"></div><div id="panel_bottom">Аварии и события</div>${mode === 'hidden' ? `<div hidden><table id="table_option"><tr rec_id="${ids.project}"><td>${target.project}</td></tr><tr rec_id="${ids.group}"><td>${target.group}</td></tr><tr rec_id="${ids.user}" fl="${target.login}"><td>${target.login}</td></tr></table></div>` : ''}`;
   const login = '<input aria-label="Логин" id="login"><input type="password" id="password"><button onclick="login()">Вход</button>';
   const script = `<script>
     window.os={vars:{keyup:{timer:false}}};
@@ -71,16 +83,46 @@ export async function mockApp(page, mode) {
       return json({ error: valid ? '' : 'Неверные данные' });
     }
     const kind = ['project', 'user', 'group'].find(kind => listPath(kind) === path);
-    if (kind) return html(list(kind));
+    if (kind) {
+      if (kind === 'project' && ++projectReads === 2 && mode === 'late-project') state.project.push({ id: ids.project, name: target.project });
+      return html(list(kind));
+    }
     if (path.startsWith('/form/')) { const [, , kind, id] = path.split('/'); return html(form(kind, id)); }
     if (path.startsWith('/relation/')) { const [, , type, owner] = path.split('/'); return html(relation(type, owner)); }
     if (path === '/select_projects/') return html(`<table id="table_option">${state.project.map(project => `<tr><td class="upload" onclick="choose('${project.name}')">${project.name}</td></tr>`).join('')}</table>`);
+    const deletedKind = ({ '/delete_project/': 'project', '/delete_user/': 'user', '/delete_group_users/': 'group' })[path];
+    if (deletedKind) {
+      state.writes.push({ path, data });
+      if (mode === 'delete-failed' && !deleteFailed) { deleteFailed = true; return json({ error: 'Удаление отклонено', ids: [] }); }
+      if (mode === 'delete-kept') return json({ error: '', ids: data.ids });
+      state[deletedKind] = state[deletedKind].filter(row => !data.ids.includes(row.id));
+      for (const id of data.ids) {
+        if (deletedKind === 'project') {
+          delete state.projectObjects[id];
+          for (const type of ['user', 'group']) delete state.panels[type][id];
+        } else {
+          delete state.access[deletedKind][id];
+          if (deletedKind === 'group') delete state.membership[id];
+        }
+      }
+      return json({ error: '', ids: data.ids });
+    }
     const savedKind = ['project', 'user', 'group'].find(kind => path.startsWith('/' + savePath(kind) + '/'));
     if (savedKind) {
       const id = path.split('/')[2];
       let row = state[savedKind].find(row => row.id === id);
       const created = !row;
-      if (created) { row = { id: ids[savedKind], flags: flags(false) }; state[savedKind].push(row); }
+      if (created) {
+        ids[savedKind] = (++serial).toString(16).padStart(32, '0');
+        row = { id: ids[savedKind], flags: flags(false) }; state[savedKind].push(row);
+        if (savedKind === 'project') {
+          state.projectObjects[row.id] = [];
+          for (const type of ['user', 'group']) state.panels[type][row.id] = [false, false];
+        } else {
+          state.access[savedKind][row.id] = false;
+          if (savedKind === 'group') state.membership[row.id] = false;
+        }
+      }
       row.name = data.name;
       if (savedKind === 'user') {
         row.login = data.login;

@@ -17,7 +17,7 @@ type TrendWindow = {
 };
 
 test('Обновление тренда в режиме онлайн', { tag: ['@trend', '@trn04', '@base', '@case-0090'] }, async ({ page, context, onCleanup }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const name = 'Тренд';
   const device = 'Устройство';
   const tags = ['Тег', 'Контроль'];

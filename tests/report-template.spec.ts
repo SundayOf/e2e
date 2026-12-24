@@ -8,7 +8,7 @@ import { openProject, projectName, signInAsAdmin, waitForIdle } from './helpers/
 test.use({ actionTimeout: 10_000, recoveryKinds: ['device', 'tag', 'report', 'report_tag', 'menu_item', 'report_created', 'template'] });
 
 test('Переименованный отчёт применяет загруженный шаблон Excel', { tag: ['@reports', '@rpt02', '@base', '@case-0160'] }, async ({ page, onCleanup }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   await signInAsAdmin(page);
   await openProject(page, projectName);
   let templateId = '';

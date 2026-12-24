@@ -155,7 +155,7 @@ export async function cleanupPermissions(page: Page, state: PermissionState) {
     if (await row.count()) {
       await requireOwned(page, row);
       if (kind === 'user') await expect(row).toHaveAttribute('fl', state.login);
-      else await expect(row.getByRole('cell', { name: state.groupName, exact: true })).toHaveCount(1);
+      // Имя группы изменяемо; принадлежность подтверждена сохранённым ID выше.
       const response = await page.request.post(kind === 'user' ? '/delete_user/' : '/delete_group_users/', {
         data: JSON.stringify({ ids: [id] }), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       });

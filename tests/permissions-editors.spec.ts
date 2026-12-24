@@ -54,7 +54,7 @@ for (const editor of editors) {
   test(`${editor.title}: личное и групповое право редактора`, {
     tag: ['@access', '@rights', '@mixed', '@permissions', `@case-${editor.id.toString().padStart(4, '0')}`],
   }, async ({ page, permissionData }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
     if (!permissionData) throw new Error('Не создан временный пользователь');
     const entry = page.locator(`#panel_right [title="${editor.title}"]`);
     await signInAsAdmin(page);

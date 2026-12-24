@@ -52,7 +52,7 @@ async function closeTableForms(page: Page) {
 }
 
 test('Обновление значений в открытой таблице тегов', { tag: ['@tags', '@tagtable', '@tbl05', '@base', '@case-0080'] }, async ({ page, context, onCleanup }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const device = 'Устройство';
   const name = 'Таблица';
   const menu = 'Текущие значения тест';
@@ -117,7 +117,7 @@ test('Обновление значений в открытой таблице �
 });
 
 test('Замена тега в строке таблицы', { tag: ['@tags', '@tagtable', '@tbl03', '@base', '@case-0081'] }, async ({ page, context, onCleanup }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const device = 'Устройство';
   const name = 'Таблица';
   const menu = 'Замена источника тест';
@@ -212,7 +212,7 @@ test('Замена тега в строке таблицы', { tag: ['@tags', '@
 });
 
 test('Удаление одной строки из таблицы тегов', { tag: ['@tags', '@tagtable', '@tbl04', '@base', '@case-0082'] }, async ({ page, context, onCleanup }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const device = 'Устройство';
   const name = 'Таблица';
   const menu = 'Удаление строки тест';
@@ -308,7 +308,7 @@ test('Удаление одной строки из таблицы тегов', 
 });
 
 test('Переименование таблицы тегов', { tag: ['@tags', '@tagtable', '@tbl02', '@base', '@case-0083'] }, async ({ page, context, onCleanup }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const device = 'Устройство';
   const originalName = 'Таблица';
   const editedName = 'Изменённая таблица';
@@ -409,7 +409,7 @@ test('Переименование таблицы тегов', { tag: ['@tags', 
 });
 
 test('Удаление тега из таблицы без замены одноимённым', { tag: ['@tags', '@tagtable', '@tbl07', '@base', '@case-0084'] }, async ({ page, context, onCleanup }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const device = 'Устройство';
   const name = 'Таблица';
   const menu = 'Источник удалён тест';

@@ -85,4 +85,4 @@ export function resourceContainer(kind: ResourceKind) {
 
 export const cleanupOrder: ResourceKind[] = ['report_created', 'mark_tag', 'menu_item', 'planner', 'link_tag_value', 'linker',
   'map_object', 'map_point', 'map', 'camera', 'report_tag', 'report', 'trend', 'section_trend', 'main_trend',
-  'mnemonic', 'table_tag', 'table_tags', 'alarm', 'alarms_critical_options', 'tag', 'device', 'device_group', 'options_font', 'template', 'user', 'group_users', 'project'];
+    'mnemonic', 'table_tag', 'table_tags', 'alarm', 'alarms_critical_options', 'tag', 'device', 'device_group', 'file_item', 'options_font', 'template', 'user', 'group_users', 'project'];

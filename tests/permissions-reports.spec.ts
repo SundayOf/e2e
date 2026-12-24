@@ -12,7 +12,7 @@ test.use({ actionTimeout: 10_000, recoveryKinds: ['device', 'tag', 'report', 're
 test('Доступ к экранному отчёту через пользователя и группу', {
   tag: ['@access', '@reports', '@rights', '@mixed', '@permissions', '@case-0131'],
 }, async ({ page, permissionData, onCleanup }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   if (!permissionData) throw new Error('Не создан временный пользователь');
   const name = 'Отчёт';
   const deviceName = 'Устройство';

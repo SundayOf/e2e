@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { copyFileSync, existsSync, linkSync, lstatSync, mkdirSync, promises as fs, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, createWriteStream, existsSync, linkSync, lstatSync, mkdirSync, promises as fs, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { hostname } from 'node:os';
 import { stripVTControlCharacters } from 'node:util';
+import { pipeline } from 'node:stream/promises';
 import { sections } from './test-catalog.mjs';
 import { runTitle } from './report-ui/run-summary.mjs';
 
@@ -18,6 +19,7 @@ const day = 86400000;
 const executionContext = `${process.platform}:${hostname()}:${process.platform === 'linux' ? readlinkSync('/proc/self/ns/net') : 'host'}`;
 const manifestRevision = Symbol('manifestRevision');
 const storageVersion = 1;
+const traceRecoveryVersion = 2;
 const idPattern = /^\d{8}T\d{9}Z-[a-f0-9]{8}$/;
 const defaultSettings = Object.freeze({ maxRuns: 20, passedDays: 7, failedDays: 30, keepBase: 5, maxBytes: 2 * 1024 ** 3, autoCleanup: true, protectLatest: true });
 const hash = (bytes, algorithm = 'sha256') => createHash(algorithm).update(bytes).digest('hex');
@@ -410,7 +412,7 @@ function runState(item, measurement) {
   return runFromStorage(item, storage, { bytes: measurement.bytes, fileCount: measurement.files.size, unreadable: measurement.unreadable });
 }
 function runFromStorage(item, storage, size) {
-  const artifacts = (storage?.artifacts || []).map(entry => {
+  const artifacts = (storage?.artifacts || []).filter(entry => !entry.path.endsWith('.tmp')).map(entry => {
     const name = entry.path.slice('results/'.length);
     const url = `/runs/${item.id}/artifacts/${name.split('/').map(encodeURIComponent).join('/')}`;
     return { name, bytes: entry.bytes, url,
@@ -430,10 +432,12 @@ function runFromStorage(item, storage, size) {
     ? `#?q=${encodeURIComponent('s:passed s:failed s:flaky s:skipped')}` : '';
   const reportReady = item.status !== 'running' && item.reportReady !== false && existsSync(join(dir, 'html', 'index.html'));
   return { ...data, tests, ...size, downloads, artifacts, storageMeasuredAt: storage?.measuredAt ?? null,
+    diagnosticsUrl: item.status !== 'running' && item.tests?.some(test => ['failed', 'timedout', 'interrupted'].includes(test.status)) ? `/api/run-diagnostics?id=${item.id}` : null,
     failedTraceArchiveUrl: item.status !== 'running' && failedTraces(item).some(trace => reportReady || !storage || storage.artifacts.some(file => file.path === trace.path))
       ? `/runs/${item.id}/failed-traces.zip` : null,
     reportArchiveUrl: reportReady ? `/runs/${item.id}/report.zip` : null,
-    artifactArchiveUrl: storage?.rawFiles && !size.unreadable ? `/runs/${item.id}/artifacts.zip` : null,
+    artifactArchiveUrl: artifacts.length && !size.unreadable ? `/runs/${item.id}/artifacts.zip` : null,
+    rawArchiveUrl: item.status !== 'running' && !reportReady && storage?.payloadFiles && !size.unreadable ? `/runs/${item.id}/archive.zip` : null,
     reportUrl: reportReady ? `/runs/${item.id}/html/index.html${includeSkipped}` : null };
 }
 
@@ -484,6 +488,17 @@ function stateFromRuns(root, history) {
 }
 
 export async function createArtifactArchive(root, id, archiveType = 'artifacts') {
+  if (archiveType === 'archive') {
+    const run = readRun(root, id);
+    if (!run) throw Object.assign(new Error('Запуск не найден.'), { statusCode: 404 });
+    if (run.status === 'running') throw Object.assign(new Error('Прогон ещё выполняется.'), { statusCode: 409 });
+    inside(root, run.dir);
+    const zip = new yazl.ZipFile();
+    zip.on('error', error => zip.outputStream.destroy(error));
+    for (const file of files(run.dir)) zip.addFile(file, relative(run.dir, file).split(sep).join('/'));
+    zip.end();
+    return zip.outputStream;
+  }
   const failedOnly = archiveType === 'failed-traces';
   const run = runs(root).find(run => run.id === id);
   const missing = () => Object.assign(new Error('Файлы запуска не найдены.'), { statusCode: 404 });
@@ -495,7 +510,12 @@ export async function createArtifactArchive(root, id, archiveType = 'artifacts')
   let traces = failedOnly ? failedTraces(run) : [];
   if (failedOnly && !traces.length) throw missing();
   const selected = new Set(traces.map(trace => trace.path));
-  let sources = existsSync(directory) ? files(directory).filter(file => !failedOnly || selected.has(relative(run.dir, file).split(sep).join('/'))) : [];
+  let sources = (existsSync(directory) ? files(directory) : []).filter(file => {
+    const path = relative(directory, file).split(sep).join('/');
+    return safeStoragePath(path, '', false) &&
+      (!path.endsWith('.tmp') || archiveType === 'report' && path.startsWith('data/')) &&
+      (!failedOnly || selected.has(`results/${path}`));
+  });
   let archiveNames;
   if (failedOnly && !sources.length && run.reportReady !== false && existsSync(join(run.dir, 'html', 'index.html'))) {
     const entries = await validateHtml(run.dir);
@@ -504,7 +524,7 @@ export async function createArtifactArchive(root, id, archiveType = 'artifacts')
     archiveNames = [];
     for (const file of entries.get('report.json').files) {
       for (const test of entries.get(`${file.fileId}.json`).tests || []) {
-        if (!['unexpected', 'flaky'].includes(test.outcome)) continue;
+        if (!['unexpected', 'flaky', 'skipped'].includes(test.outcome)) continue;
         for (const result of test.results || []) {
           if (!['failed', 'timedOut', 'interrupted'].includes(result.status)) continue;
           for (const attachment of result.attachments || []) {
@@ -534,6 +554,162 @@ export async function createArtifactArchive(root, id, archiveType = 'artifacts')
   zip.end();
   return zip.outputStream;
 }
+
+function rawTraceGroups(run, test) {
+  if (!/^[a-zA-Z0-9_-]+$/.test(test.id)) return [];
+  const directory = join(run.dir, 'results');
+  inside(run.dir, directory);
+  const groups = new Map();
+  for (const file of existsSync(directory) ? files(directory) : []) {
+    const name = file.split(sep).at(-1);
+    if (!name.startsWith(test.id) || !name.endsWith('.trace')) continue;
+    const suffix = name.slice(test.id.length);
+    const match = suffix.match(/^(?:-retry(\d+))?(?:-recording\d+|-test)?\.trace$/);
+    if (!match) continue;
+    const retry = Number(match[1] || 0);
+    const key = `${dirname(file)}\0${retry}`;
+    if (!groups.has(key)) groups.set(key, { retry, files: [] });
+    groups.get(key).files.push(file);
+  }
+  // Несколько worker-папок одной попытки нельзя безопасно объединять.
+  return [...groups.values()].filter(group => [...groups.values()].filter(other => other.retry === group.retry).length === 1).sort((a, b) => a.retry - b.retry);
+}
+
+export async function runDiagnostics(root, id) {
+  const run = readRun(root, id);
+  if (!run) throw Object.assign(new Error('Запуск не найден.'), { statusCode: 404 });
+  if (run.status === 'running') throw Object.assign(new Error('Прогон ещё выполняется.'), { statusCode: 409 });
+  const tests = (run.tests || []).filter(test => ['failed', 'timedout', 'interrupted'].includes(test.status));
+  const htmlTests = new Map();
+  if (run.reportReady !== false && existsSync(join(run.dir, 'html', 'index.html')) && tests.length) {
+    const entries = await validateHtml(run.dir);
+    for (const file of entries.get('report.json').files) {
+      for (const test of entries.get(`${file.fileId}.json`).tests || []) htmlTests.set(test.testId, test);
+    }
+  }
+  return { tests: tests.map(test => {
+    const traces = [];
+    const paths = test.failedTraces || test.attachments.filter(file => file.name === 'trace').map(file => ({ path: file.path, retry: test.retry || 0 }));
+    for (const trace of paths) {
+      if (!safeStoragePath(trace.path, 'results/')) continue;
+      const file = join(run.dir, trace.path);
+      inside(run.dir, file);
+      if (!existsSync(file)) continue;
+      const url = `/runs/${id}/artifacts/${trace.path.slice(8).split('/').map(encodeURIComponent).join('/')}`;
+      traces.push({ url, retry: trace.retry, recovered: trace.recovered, recoveryVersion: trace.recoveryVersion });
+    }
+    if (!traces.length) for (const result of htmlTests.get(test.id)?.results || []) {
+      if (!['failed', 'timedOut', 'interrupted'].includes(result.status)) continue;
+      for (const attachment of result.attachments || []) {
+        if (attachment.name !== 'trace' || !/^data\/[a-f0-9]+\.zip$/.test(attachment.path)) continue;
+        const file = join(run.dir, 'html', attachment.path);
+        inside(run.dir, file);
+        if (existsSync(file)) traces.push({ url: `/runs/${id}/html/${attachment.path}`, retry: result.retry || 0 });
+      }
+    }
+    const ready = new Set(traces.filter(trace => !trace.recovered || trace.recoveryVersion === traceRecoveryVersion).map(trace => trace.retry));
+    const recoverable = rawTraceGroups(run, test).filter(group => !ready.has(group.retry)).map(group => group.retry);
+    return { id: test.id, title: test.title, status: test.status, traces, recoverable };
+  }) };
+}
+
+// Caller holds acquireLock(root). Original recordings are never modified.
+export async function recoverTestTrace(root, id, testId, retry) {
+  const run = readRun(root, id);
+  const test = run?.tests?.find(test => test.id === testId);
+  if (!test || !Number.isSafeInteger(retry) || retry < 0) throw new Error('Не выбрана попытка теста.');
+  if (run.status === 'running' || !['failed', 'timedout', 'interrupted'].includes(test.status)) throw new Error('Этот тест не требует восстановления.');
+  const diagnostics = await runDiagnostics(root, id);
+  if (!diagnostics.tests.find(item => item.id === testId)?.recoverable.includes(retry)) throw new Error('Записи для восстановления не найдены или неоднозначны.');
+  const group = rawTraceGroups(run, test).find(group => group.retry === retry);
+  const zip = new yazl.ZipFile();
+  zip.on('error', error => zip.outputStream.destroy(error));
+  const resources = new Set();
+  const referencedFiles = new Set();
+  const recordings = [];
+  const collect = value => {
+    if (!value || typeof value !== 'object') return;
+    if (value.type === 'screencast-frame' && typeof value.file === 'string') {
+      if (!/^screencast\/[a-zA-Z0-9@_.-]+$/.test(value.file)) throw new Error('Небезопасное имя кадра в записи.');
+      referencedFiles.add(value.file);
+    }
+    for (const [key, child] of Object.entries(value)) {
+      if (key === '_file' && typeof child === 'string' && child) {
+        if (!/^resources\/[a-zA-Z0-9@_.-]+$/.test(child)) throw new Error('Небезопасное имя ресурса в записи.');
+        referencedFiles.add(child);
+      } else if ((key === 'sha1' || key === '_sha1') && typeof child === 'string' && child) {
+        if (!/^[a-zA-Z0-9@_.-]+$/.test(child) || child === '.' || child === '..') throw new Error('Небезопасное имя ресурса в записи.');
+        resources.add(child);
+      } else if (child && typeof child === 'object') collect(child);
+    }
+  };
+  for (const file of group.files) {
+    const lines = readFileSync(file, 'utf8').trimEnd().split('\n');
+    const valid = [];
+    let context = false;
+    for (const [index, line] of lines.entries()) {
+      let event;
+      try { event = JSON.parse(line); }
+      catch { if (index === lines.length - 1) break; throw new Error('Повреждена середина записи трейса.'); }
+      context ||= event.type === 'context-options';
+      collect(event);
+      valid.push(line);
+    }
+    if (!context) throw new Error('В записи отсутствует контекст Playwright.');
+    recordings.push([file, Buffer.from(`${valid.join('\n')}\n`)]);
+    const network = file.replace(/\.trace$/, '.network');
+    if (existsSync(network)) {
+      const lines = readFileSync(network, 'utf8').trimEnd().split('\n').filter(Boolean);
+      const valid = [];
+      for (const [index, line] of lines.entries()) {
+        let event;
+        try { event = JSON.parse(line); }
+        catch { if (index === lines.length - 1) break; throw new Error('Повреждена сетевая запись трейса.'); }
+        collect(event);
+        valid.push(line);
+      }
+      recordings.push([network, Buffer.from(`${valid.join('\n')}\n`)]);
+    }
+  }
+  for (const [file, bytes] of recordings) zip.addBuffer(bytes, file.split(sep).at(-1));
+  const directory = dirname(group.files[0]);
+  for (const name of referencedFiles) {
+    const file = join(directory, name);
+    inside(run.dir, file);
+    if (existsSync(file) && lstatSync(file).isFile()) zip.addFile(file, name);
+  }
+  for (const name of resources) {
+    const candidates = [join(directory, 'resources', name), join(directory, 'screencast', name)];
+    for (const file of candidates) inside(run.dir, file);
+    const file = candidates.find(file => existsSync(file) && lstatSync(file).isFile());
+    if (file && !referencedFiles.has(`resources/${name}`)) zip.addFile(file, `resources/${name}`);
+  }
+  const path = `results/recovered/${testId}-retry${retry}/trace.zip`;
+  const target = join(run.dir, path);
+  inside(run.dir, target);
+  const replacing = existsSync(target);
+  if (replacing && !test.failedTraces?.some(trace => trace.path === path && trace.retry === retry && trace.recovered === 'partial')) throw new Error('Файл уже существует и не принадлежит восстановлению этого теста.');
+  mkdirSync(dirname(target), { recursive: true });
+  const temporary = `${target}.${randomUUID()}.tmp`;
+  let published = false;
+  let committed = false;
+  try {
+    const written = pipeline(zip.outputStream, createWriteStream(temporary, { flags: 'wx' }));
+    zip.end();
+    await written;
+    renameSync(temporary, target);
+    published = true;
+    test.failedTraces = [...(test.failedTraces || test.attachments.filter(file => file.name === 'trace').map(file => ({ path: file.path, retry: test.retry || 0 }))).filter(trace => trace.path !== path),
+      { path, retry, recovered: 'partial', recoveryVersion: traceRecoveryVersion }];
+    const { dir, pinned, storage, [manifestRevision]: revision, ...data } = run;
+    save(join(dir, 'run.json'), data);
+    committed = true;
+  } finally {
+    rmSync(temporary, { force: true });
+    if (published && !committed && !replacing) rmSync(target, { force: true });
+  }
+}
+
 
 export function writeIndex(root) {
   for (const name of ['index.html', 'app.css', 'app.js', 'catalog-ui.mjs', 'run-command.mjs', 'execution-ui.mjs', 'diagnostics-ui.mjs', 'diagnostics-bundle.mjs', 'storage-ui.mjs', 'connection-notice.mjs', 'run-summary.mjs']) {
