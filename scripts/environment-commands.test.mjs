@@ -36,6 +36,12 @@ test('Подготовка выбирается только отдельным 
   }]);
 });
 
+test('Пересоздание выбирается только отдельной командой', () => {
+  assert.deepEqual(listed('--config', 'scripts/environment-check.config.ts', '--project', 'environment-reset'), [{
+    title: 'Пересоздать подготовку и удалить зарезервированные данные', project: 'environment-reset',
+  }]);
+});
+
 test('Проверка и подготовка отсутствуют в обычном каталоге UI', () => {
   const records = listed('--config', 'playwright.ui.config.ts', '--project', 'user');
   assert.ok(records.some(item => item.title === 'Просмотр пользователей онлайн'));

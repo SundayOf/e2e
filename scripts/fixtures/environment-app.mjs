@@ -1,7 +1,7 @@
 export async function mockApp(page, mode) {
   const rights = ['config', 'projects', 'right', 'menu', 'devices', 'mnemonics', 'alarms', 'trends', 'reports', 'planners', 'linkers', 'maps', 'files'].map(name => 'enable_edit_' + name);
   const target = { project: 'Проект подготовки', group: 'Группа подготовки', login: 'prepared_user', password: 'fake-user-password' };
-  const ids = { project: 'a'.repeat(32), group: 'b'.repeat(32), user: 'c'.repeat(32), foreign: 'f'.repeat(32) };
+  const ids = { project: mode === 'numeric-project' ? '796' : 'a'.repeat(32), group: 'b'.repeat(32), user: 'c'.repeat(32), foreign: 'f'.repeat(32) };
   const flags = value => Object.fromEntries([...rights, 'select_projects', 'is_access_code', 'enabled', 'enable_edit', 'change_password'].map(id => [id, value]));
   const state = { login: '', writes: [], objects: ['Существующий объект'],
     projectObjects: { [ids.foreign]: ['Существующая схема'], [ids.project]: ['Тестовая схема'] },
@@ -38,7 +38,7 @@ export async function mockApp(page, mode) {
   const savePath = kind => ({ project: 'save_project', user: 'save_user', group: 'save_group_users' })[kind];
   const checkbox = (id, checked) => `<div><input id="${id}" type="checkbox" ${checked ? 'checked' : ''}><span onclick="const i=this.previousElementSibling;i.checked=!i.checked">${id}</span></div>`;
   const cell = (id, checked, text = '') => `<tr id="${id}"><td class="${checked ? 'check' : 'uncheck'} tbl" onclick="this.classList.toggle('check');this.classList.toggle('uncheck')"></td><td>${text}</td></tr>`;
-  const list = kind => `<div id="header_main"><button class="btn_add" onclick="edit('${kind}','')">+Добавить</button></div><table id="table_option">${state[kind].map(row => `<tr rec_id="${row.id}" ${kind === 'user' ? `fl="${row.login.toLowerCase()}"` : ''}><td>${kind === 'user' ? row.login : row.name}</td>${kind === 'user' ? `<td>${row.name}</td>` : ''}<td class="edit" onclick="edit('${kind}','${row.id}')">Редактировать</td>${kind === 'user' ? `<td class="group" onclick="rel('membership','${row.id}')">Группы</td>` : ''}${kind === 'project' ? ['user', 'group'].map(type => `<td class="${type}" onclick="rel('access-${type}','${row.id}')">${type}</td>`).join('') : `<td class="option" onclick="rel('panels-${kind}','${row.id}')">Параметры</td>`}</tr>`).join('')}</table>`;
+  const list = kind => `<div id="header_main"><button class="btn_add" onclick="edit('${kind}','')">+Добавить</button></div><table id="table_option">${state[kind].map(row => `<tr rec_id="${row.id}" ${kind === 'user' ? `fl="${row.login.toLowerCase()}"` : ''}><td></td><td>${kind === 'user' ? row.login : row.name}</td>${kind === 'user' ? `<td>${row.name}</td>` : ''}${row.extra ? `<td>${row.extra}</td>` : ''}<td class="edit" onclick="edit('${kind}','${row.id}')">Редактировать</td>${kind === 'user' ? `<td class="group" onclick="rel('membership','${row.id}')">Группы</td>` : ''}${kind === 'project' ? ['user', 'group'].map(type => `<td class="${type}" onclick="rel('access-${type}','${row.id}')">${type}</td>`).join('') : `<td class="option" onclick="rel('panels-${kind}','${row.id}')">Параметры</td>`}</tr>`).join('')}</table>`;
   const form = (kind, id) => {
     const row = state[kind].find(row => row.id === id);
     const values = row?.flags || flags(false);

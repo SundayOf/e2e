@@ -1,8 +1,10 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { bootstrapData } from './bootstrap-data';
+import { administrationData, bootstrapData } from './bootstrap-data';
 import { preparationRights } from './environment-state';
 import { saveOwned } from './owned';
+import { validId, type ResourceKind } from './recovery-journal';
 import { newRecoveryJournal } from './recovery';
+import { projectResourceKinds } from './recovery-resources';
 import { openProject, signIn, signInAsAdmin, signOut, waitForIdle } from './scada';
 
 type Target = Pick<typeof bootstrapData, 'project' | 'login' | 'password' | 'group'>;
@@ -13,24 +15,37 @@ const lists = {
   user: { title: 'Пользователи', path: '/edit_users/', form: '#form_edit_user', save: '/save_user/', key: 'user_id', remove: '/delete_user/' },
 };
 
-export async function prepareEnvironment(page: Page, target: Target = bootstrapData) {
+export async function prepareEnvironment(page: Page, target: Target = bootstrapData, options: { reset?: boolean } = {}) {
   if (!target.project.trim() || !target.group.trim() || target.login.trim().length < 4 || !target.password) {
     throw new Error('Для подготовки задайте PROJECT, TEST_GROUP, USER (не короче 4 символов) и PASSWORD в .env.');
   }
   if (target.login.toLowerCase() === bootstrapData.admin.login.toLowerCase()) throw new Error('Нельзя настраивать администратора как тестового пользователя.');
   if (target.project.trim().toLowerCase() === 'tank') throw new Error('Архивный проект Tank не используется для подготовки тестов.');
-  const release = newRecoveryJournal().lock();
+  const reserved = {
+    project: [...new Set([target.project, administrationData.project, 'Новый проект'])],
+    group: [...new Set([target.group, administrationData.group, 'Группа', 'Группа 2', 'Новая группа'])],
+    user: [...new Set([target.login, administrationData.login, 'rights_operator', 'rights_subject'].map(login => login.toLowerCase()))],
+  };
+  if (options.reset && reserved.user.includes(bootstrapData.admin.login.toLowerCase())) throw new Error('Администратор входит в зарезервированные логины. Пересоздание остановлено.');
+  const journal = newRecoveryJournal();
+  const release = journal.lock();
   try {
+    if (options.reset) journal.read();
     const ids = { project: '', user: '', group: '' };
     const matches: Record<Kind, string[]> = { project: [], user: [], group: [] };
     const row = (kind: Kind) => page.locator(`#table_option:visible tr[rec_id="${ids[kind]}"]:visible`);
-    const readMatches = async (kind: Kind) => {
-      const rows = kind === 'user'
-        ? page.locator(`#table_option:visible tr[rec_id][fl=${JSON.stringify(target.login.toLowerCase())}]:visible`)
-        : page.locator('#table_option:visible tr[rec_id]:visible').filter({ has: page.getByRole('cell', { name: target[kind], exact: true }) });
-      const found = await rows.evaluateAll(rows => rows.map(row => row.getAttribute('rec_id')!));
-      for (const id of found) expect(id, 'Проверен ID перед изменением').toMatch(kind === 'user' ? /^(?:[a-f\d]{32}|[1-9]\d*)$/i : /^[a-f\d]{32}$/i);
+    const readMatches = async (kind: Kind, allReserved = false) => {
+      const names = allReserved ? reserved[kind] : [kind === 'user' ? target.login.toLowerCase() : target[kind]];
+      const found = await page.locator('#table_option:visible tr[rec_id]:visible').evaluateAll((rows, { kind, names }) =>
+        rows.filter(row => kind === 'user' ? names.includes((row.getAttribute('fl') || '').toLowerCase())
+          : names.includes(row.querySelector('td:nth-child(2)')?.textContent?.trim() || ''))
+          .map(row => row.getAttribute('rec_id')!), { kind, names });
+      for (const id of found) {
+        if (kind === 'project') expect(validId('project', id), 'Проверен ID перед изменением').toBe(true);
+        else expect(id, 'Проверен ID перед изменением').toMatch(kind === 'user' ? /^(?:[a-f\d]{32}|[1-9]\d*)$/i : /^[a-f\d]{32}$/i);
+      }
       expect(new Set(found).size, 'Повторяющиеся строки одного ID не являются разными объектами').toBe(found.length);
+      for (const id of found) await expect(page.locator(`#table_option:visible tr[rec_id=${JSON.stringify(id)}]`), 'ID выбранной записи уникален во всём списке').toHaveCount(1);
       return found;
     };
     const list = async (kind: Kind) => {
@@ -59,13 +74,13 @@ export async function prepareEnvironment(page: Page, target: Target = bootstrapD
     // Проверяем все целевые ID до первой записи.
     for (const kind of ['project', 'group', 'user'] as const) {
       await list(kind);
-      matches[kind] = await readMatches(kind);
+      matches[kind] = await readMatches(kind, options.reset);
       if (matches[kind].length === 1) ids[kind] = matches[kind][0];
     }
     for (const kind of ['user', 'group', 'project'] as const) {
-      if (matches[kind].length < 2) continue;
+      if (matches[kind].length < (options.reset ? 1 : 2)) continue;
       await list(kind);
-      expect((await readMatches(kind)).sort(), 'Список изменился: повторите ручную подготовку').toEqual([...matches[kind]].sort());
+      expect((await readMatches(kind, options.reset)).sort(), 'Список изменился: повторите ручную подготовку').toEqual([...matches[kind]].sort());
       const response = await page.request.post(lists[kind].remove, {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         data: JSON.stringify({ ids: matches[kind] }),
@@ -75,12 +90,24 @@ export async function prepareEnvironment(page: Page, target: Target = bootstrapD
       expect(result.error).toBeFalsy();
       expect(result.ids.map(String).sort()).toEqual([...matches[kind]].sort());
       await list(kind);
-      expect(await readMatches(kind), 'Дубли отсутствуют после нового чтения').toEqual([]);
-      console.log(`[Подготовка] Удалены дубли: ${lists[kind].title}, записей: ${matches[kind].length}.`);
+      expect(await readMatches(kind, options.reset), 'Удалённые записи отсутствуют после нового чтения').toEqual([]);
+      ids[kind] = '';
+      console.log(`[Подготовка] Удалены ${options.reset ? 'зарезервированные записи' : 'дубли'}: ${lists[kind].title}, записей: ${matches[kind].length}.`);
+    }
+    if (options.reset) {
+      const state = journal.read();
+      const removed = (item: { kind: ResourceKind; id?: string; projectId?: string; name?: string }) =>
+        !!item.projectId && projectResourceKinds.has(item.kind) && matches.project.includes(item.projectId)
+        || item.kind === 'project' && (item.id ? matches.project.includes(item.id) : reserved.project.includes(item.name || ''))
+        || item.kind === 'user' && !!item.id && matches.user.includes(item.id)
+        || item.kind === 'group_users' && !!item.id && matches.group.includes(item.id);
+      for (const resource of state.resources.filter(removed)) journal.forget(resource.kind, resource.id);
+      for (const pending of state.pending.filter(removed)) journal.cancel(pending.token);
     }
     for (const kind of ['project', 'group', 'user'] as const) {
       await list(kind);
       const current = await readMatches(kind);
+      if (options.reset) expect(current, 'После очистки появилась новая запись. Повторите пересоздание вручную.').toEqual([]);
       expect(current.length, 'Появились новые дубли: повторите ручную подготовку').toBeLessThanOrEqual(1);
       if (ids[kind]) expect(current, 'ID изменился: повторите ручную подготовку').toEqual([ids[kind]]);
       else ids[kind] = current[0] || '';

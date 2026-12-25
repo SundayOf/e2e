@@ -28,7 +28,7 @@ export async function recoverAdministration(page: Page, state: AdministrationSta
   const ids = state.journal.read();
   if (!Object.values(ids).some(Boolean)) return;
   state.ids = ids;
-  for (const id of Object.values(ids)) if (id) rememberCreated(page, id);
+  for (const [kind, id] of Object.entries(ids)) if (id) rememberCreated(page, id, kind === 'project' ? 'project' : undefined);
   await cleanupAdministration(page, state);
   await signOut(page);
 }
@@ -186,7 +186,7 @@ export async function cleanupAdministration(page: Page, state: AdministrationSta
     await list(page, kind);
     const row = page.locator(`#table_option tr[rec_id="${id}"]`);
     if (await row.count()) {
-      await requireOwned(page, row);
+      await requireOwned(page, row, 'rec_id', kind === 'project' ? 'project' : undefined);
       if (kind === 'user') await expect(row).toHaveAttribute('fl', data.login);
       else await expect(row.getByRole('cell', { name: lists[kind].name, exact: true })).toHaveCount(1);
       if (kind === 'project') {

@@ -153,15 +153,33 @@ test('SCADA tree root slash is not persisted as a parent ID; edits are not creat
 });
 
 test('Legacy numeric user IDs can be inventoried but never claimed as newly created', t => {
+  const kind = 'user';
   const journal = new RecoveryJournal(fixture(t), scope);
-  const token = journal.begin('user', ['1', '10', id], { name: 'Оператор насосной' });
-  assert.deepEqual(journal.read().pending[0].before, ['1', '10', id]);
+  const token = journal.begin(kind, ['795', '4', '6', '2', id], { name: 'Объект' });
+  assert.deepEqual(journal.read().pending[0].before, ['795', '4', '6', '2', id]);
   assert.throws(() => journal.confirm(token, '11'), /Invalid created resource ID/);
   assert.throws(() => journal.confirm(token, id), /existing/i);
   journal.confirm(token, '2'.repeat(32));
   assert.equal(journal.read().resources[0].id, '2'.repeat(32));
-  assert.throws(() => journal.begin('user', ['0'], {}), /Invalid recovery/);
+  assert.throws(() => journal.begin(kind, ['0'], {}), /Invalid recovery/);
+  assert.throws(() => journal.begin(kind, ['invalid'], {}), /Invalid recovery/);
   assert.throws(() => journal.begin('device', ['1'], {}), /Invalid recovery/);
+});
+
+test('Numeric projects retain ownership across reopening and reject existing or malformed IDs', t => {
+  const directory = fixture(t);
+  const journal = new RecoveryJournal(directory, scope);
+  const token = journal.begin('project', ['795', '4', '6', '2', id], { name: 'Проект' });
+  assert.deepEqual(journal.read().pending[0].before, ['795', '4', '6', '2', id]);
+  for (const existing of ['795', id]) assert.throws(() => journal.confirm(token, existing), /existing/i);
+  for (const invalid of ['0', '-1', '1.5', '01', '9007199254740992', 'invalid']) {
+    assert.throws(() => journal.confirm(token, invalid), /Invalid created resource ID/);
+    assert.throws(() => journal.begin('project', [invalid], {}), /Invalid recovery/);
+  }
+  journal.confirm(token, '796');
+  assert.deepEqual(new RecoveryJournal(directory, scope).read().resources, [{ kind: 'project', id: '796', name: 'Проект' }]);
+  journal.forget('project', '796');
+  assert.deepEqual(journal.read(), { pending: [], resources: [] });
 });
 
 test('A new alarm ID cannot claim an existing tree node', t => {

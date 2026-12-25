@@ -5,6 +5,103 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RecoveryJournal } from '../tests/helpers/recovery-journal';
 import { captureResources, resourceRows } from '../tests/helpers/resource-capture';
+import { requireOwned, saveOwned } from '../tests/helpers/owned';
+
+for (const returnedId of ['796', 796]) test(`Numeric project ID returned as ${typeof returnedId} survives capture and deletion`, async ({ browser }) => {
+  const foreign = ['795', '4', '6', '2', '1'.repeat(32)];
+  const id = String(returnedId);
+  let present = false;
+  const deleted: string[] = [];
+  const directory = mkdtempSync(join(tmpdir(), 'numeric-project-'));
+  const server = createServer((request, response) => {
+    if (request.url === '/save_project//') {
+      present = true;
+      response.setHeader('Content-Type', 'application/json');
+      response.end(JSON.stringify({ error: false, project_id: returnedId }));
+    } else if (request.url === '/delete_project/') {
+      let body = '';
+      request.on('data', chunk => { body += chunk; });
+      request.on('end', () => {
+        const { ids } = JSON.parse(body);
+        deleted.push(...ids);
+        if (ids.includes(id)) present = false;
+        response.setHeader('Content-Type', 'application/json');
+        response.end(JSON.stringify({ error: false, ids }));
+      });
+    } else {
+      const ids = present ? [...foreign, id] : foreign;
+      response.end(`<table id="table_option">${ids.map(id => `<tr rec_id="${id}"><td>Project</td></tr>`).join('')}</table>`);
+    }
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw Error('Missing port');
+  const origin = `http://127.0.0.1:${address.port}`;
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.goto(origin);
+    const scope = { baseURL: origin, project: 'test', admin: 'test' };
+    let journal = new RecoveryJournal(directory, scope);
+    let stop = await captureResources(context, origin, journal, ['project']);
+    expect(await saveOwned(page, '/save_project/', 'project_id', () => page.evaluate(() => {
+      void fetch('/save_project//', { method: 'POST', body: JSON.stringify({ name: 'Проект' }) });
+    }))).toBe(id);
+    await stop();
+    journal = new RecoveryJournal(directory, scope);
+    expect(journal.read()).toEqual({ pending: [], resources: [{ kind: 'project', id, name: 'Проект' }] });
+    await page.reload();
+    await requireOwned(page, page.locator(`tr[rec_id="${id}"]`), 'rec_id', 'project');
+    await expect(requireOwned(page, page.locator(`tr[rec_id="${id}"]`))).rejects.toThrow();
+    await expect(requireOwned(page, page.locator('tr[rec_id="795"]'), 'rec_id', 'project')).rejects.toThrow();
+    stop = await captureResources(context, origin, journal, ['project']);
+    await page.evaluate(async id => {
+      const response = await fetch('/delete_project/', { method: 'POST', body: JSON.stringify({ ids: [id] }) });
+      if (!response.ok) throw Error('Deletion failed');
+    }, id);
+    await stop();
+    expect(deleted).toEqual([id]);
+    expect(journal.read()).toEqual({ pending: [], resources: [] });
+    expect((await resourceRows(context, origin, { kind: 'project' })).map(row => row.id)).toEqual(foreign);
+  } finally {
+    await context.close();
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+for (const projectId of [[796], { id: 796 }, true, null]) test(`Malformed project ID ${JSON.stringify(projectId)} never grants ownership`, async ({ browser }) => {
+  const directory = mkdtempSync(join(tmpdir(), 'invalid-project-'));
+  const server = createServer((request, response) => {
+    if (request.url === '/save_project//') {
+      response.setHeader('Content-Type', 'application/json');
+      response.end(JSON.stringify({ project_id: projectId }));
+    } else response.end('<table id="table_option"></table>');
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw Error('Missing port');
+  const origin = `http://127.0.0.1:${address.port}`;
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.goto(origin);
+    const journal = new RecoveryJournal(directory, { baseURL: origin, project: 'test', admin: 'test' });
+    const stop = await captureResources(context, origin, journal, ['project']);
+    const failed = await page.evaluate(async () => {
+      try { await fetch('/save_project//', { method: 'POST', body: JSON.stringify({ name: 'Проект' }) }); return false; }
+      catch { return true; }
+    });
+    expect(failed).toBe(true);
+    await expect(stop()).rejects.toThrow('Invalid project response ID');
+    expect(journal.read().resources).toEqual([]);
+    expect(journal.read().pending).toHaveLength(1);
+  } finally {
+    await context.close();
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 test('Map recovery preserves the places count before deleting its parent', async ({ browser }) => {
   const id = '1'.repeat(32);

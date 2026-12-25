@@ -39,7 +39,7 @@ test('Переименование проекта сохраняет устро�
   const ids = await content(page);
   await test.step('Изменить имя собственного проекта', async () => {
     await projects(page); await expect(page.locator('#table_option').getByRole('cell', { name: 'Новый проект', exact: true })).toHaveCount(0);
-    const row = page.locator(`#table_option tr[rec_id="${ownProject}"]`); await requireOwned(page, row); await row.locator('td.edit').click();
+    const row = page.locator(`#table_option tr[rec_id="${ownProject}"]`); await requireOwned(page, row, 'rec_id', 'project'); await row.locator('td.edit').click();
     const form = page.locator('#form_edit_project'); await form.locator('#name').fill('Новый проект');
     const saved = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === `/save_project/${ownProject}/`);
     await form.locator('#form_ok').click(); expect((await (await saved).json()).error).toBeFalsy(); await expect(form).toBeHidden();
@@ -53,10 +53,10 @@ test('Переименование проекта сохраняет устро�
 
 test('Удаление проекта закрывает доступ к его данным', { tag: ['@project', '@base', '@case-0195'] }, async ({ page, ownProject }) => {
   const ids = await content(page); await openProject(page, projectName); await projects(page);
-  const row = page.locator(`#table_option tr[rec_id="${ownProject}"]`); await requireOwned(page, row); await row.locator('td.delete').click();
+  const row = page.locator(`#table_option tr[rec_id="${ownProject}"]`); await requireOwned(page, row, 'rec_id', 'project'); await row.locator('td.delete').click();
   const confirm = page.locator('#my_confirm'); await expect(confirm).toBeVisible(); await expect(confirm).toContainText('Удалить');
   const removed = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/delete_project/');
-  await confirm.locator('#btn_ok_confirm').click(); const result = await (await removed).json(); expect(result.error).toBeFalsy(); expect(result.ids).toContain(ownProject);
+  await confirm.locator('#btn_ok_confirm').click(); const result = await (await removed).json(); expect(result.error).toBeFalsy(); expect(result.ids.map(String)).toContain(ownProject);
   await projects(page); await expect(row).toHaveCount(0);
   await test.step('Проверить старые адреса после нового входа', async () => {
     await signOut(page); await signInAsAdmin(page);
@@ -76,7 +76,7 @@ test('Отмена действий с проектом сохраняет сп�
     await form.locator('#form_cancel').click(); await expect(form).toBeHidden();
   });
   await test.step('Отменить изменение и удаление проекта', async () => {
-    const row = page.locator(`#table_option tr[rec_id="${ownProject}"]`); await requireOwned(page, row);
+    const row = page.locator(`#table_option tr[rec_id="${ownProject}"]`); await requireOwned(page, row, 'rec_id', 'project');
     await row.locator('td.edit').click(); await form.locator('#name').fill('Отмена'); await form.locator('#form_cancel').click();
     await row.locator('td.delete').click(); const confirm = page.locator('#my_confirm'); await expect(confirm).toBeVisible();
     await confirm.locator('#btn_cancel_confirm').click(); await expect(confirm).toBeHidden();

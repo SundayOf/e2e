@@ -11,10 +11,10 @@ type Pending = ResourceMetadata & { token: string; kind: ResourceKind; before: s
 export type RecoveryResource = ResourceMetadata & { kind: ResourceKind; id: string; nodeId?: string };
 type State = { pending: Pending[]; resources: RecoveryResource[] };
 const uuid = /^[a-f\d]{32}$/i;
-const numericKinds = new Set<ResourceKind>(['table_tag', 'report_tag', 'section_trend', 'trend', 'mark_tag', 'alarms_critical_options']);
+const numericKinds = new Set<ResourceKind>(['table_tag', 'report_tag', 'section_trend', 'trend', 'mark_tag', 'alarms_critical_options', 'project']);
 const metadataKeys = new Set(['name', 'parent', 'projectId', 'tagId', 'objectId', 'sectionId']);
 
-function validId(kind: ResourceKind, id: unknown): id is string {
+export function validId(kind: ResourceKind, id: unknown): id is string {
   return typeof id === 'string' && (uuid.test(id) || numericKinds.has(kind) && /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id)));
 }
 

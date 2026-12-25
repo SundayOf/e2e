@@ -24,6 +24,7 @@ test('Подготовка создаёт отсутствующее, восст
     import { prepareEnvironment } from ${JSON.stringify(helper)};
     import { newRecoveryJournal } from ${JSON.stringify(resolve('tests/helpers/recovery.ts').replaceAll('\\', '/'))};
     import { signOut } from ${JSON.stringify(resolve('tests/helpers/scada.ts').replaceAll('\\', '/'))};
+    import { readFileSync, writeFileSync } from 'node:fs';
     const mockApp = ${mockApp.toString()};
     const foreign = (state, ids) => JSON.stringify({ objects: state.objects,
       project: state.project.find(row => row.id === ids.foreign), projectObjects: state.projectObjects[ids.foreign],
@@ -40,7 +41,7 @@ test('Подготовка создаёт отсутствующее, восст
         return { ok: () => response.status >= 200 && response.status < 300, json: async () => JSON.parse(response.body) };
       };
     });
-    for (const mode of ['missing','existing']) test('Подготовка: ' + mode, async ({ page }) => {
+    for (const mode of ['missing','existing','numeric-project']) test('Подготовка: ' + mode, async ({ page }) => {
       const { state, target, ids, rights } = await mockApp(page, mode);
       const foreign = JSON.stringify({ objects: state.objects, project: state.project[0], user: state.user[0], group: state.group[0], membership: state.membership[ids.foreign], access: [state.access.user[ids.foreign],state.access.group[ids.foreign]], panels: [state.panels.user[ids.foreign],state.panels.group[ids.foreign]] });
       const result = mode === 'missing' ? await prepareEnvironment(page) : await prepareEnvironment(page, target);
@@ -50,7 +51,7 @@ test('Подготовка создаёт отсутствующее, восст
       for (const right of [...rights, 'select_projects']) { expect(user.flags[right]).toBe(true); expect(group.flags[right]).toBe(true); }
       expect(user.flags.enabled).toBe(true); expect(user.flags.enable_edit).toBe(true);
       expect(user.password).toBe(target.password);
-      if (mode === 'existing') { expect(user.name).toBe('Прежнее имя'); expect(user.defaultProjectId).toBe('0'); expect(user.flags.is_access_code).toBe(true); expect(group.flags.is_access_code).toBe(true); }
+      if (mode !== 'missing') { expect(user.name).toBe('Прежнее имя'); expect(user.defaultProjectId).toBe('0'); expect(user.flags.is_access_code).toBe(true); expect(group.flags.is_access_code).toBe(true); }
       else expect(user.defaultProjectId).toBe(ids.project);
       expect(state.membership[ids.group]).toBe(true);
       for (const kind of ['user','group']) { expect(state.access[kind][ids[kind]]).toBe(true); expect(state.panels[kind][ids.project]).toEqual([true,true]); }
@@ -119,6 +120,76 @@ test('Подготовка создаёт отсутствующее, восст
         await prepareEnvironment(page, target);
         expect(state.project.filter(row => row.name === target.project)).toHaveLength(1);
       }
+    });
+    for (const mode of ['existing', 'numeric-project', 'duplicate-all']) test('Пересоздание: ' + mode, async ({ page }) => {
+      const { state, target, ids } = await mockApp(page, mode);
+      const before = foreign(state, ids);
+      const previous = { ...ids };
+      state.project.push({ id: '9'.repeat(32), name: 'Новый проект' });
+      state.projectObjects['9'.repeat(32)] = ['Остаток теста'];
+      state.user.push({ ...state.user.find(row => row.id === ids.user), id: '8'.repeat(32), login: 'rights_operator' });
+      state.group.push({ ...state.group.find(row => row.id === ids.group), id: '7'.repeat(32), name: 'Группа' });
+      const journal = newRecoveryJournal();
+      const own = '6'.repeat(32), other = '5'.repeat(32);
+      journal.confirm(journal.begin('device', [], { projectId: previous.project }), own);
+      journal.confirm(journal.begin('device', [], { projectId: previous.foreign }), other);
+      journal.begin('tag', [], { projectId: previous.project, parent: own });
+      journal.begin('project', [], { name: 'Новый проект' });
+      try {
+        const fresh = await prepareEnvironment(page, target, { reset: true });
+        for (const kind of ['project', 'user', 'group']) expect(fresh[kind]).not.toBe(previous[kind]);
+        expect(state.projectObjects[previous.project]).toBeUndefined();
+        expect(state.projectObjects['9'.repeat(32)]).toBeUndefined();
+        expect(state.projectObjects[fresh.project]).toEqual([]);
+        expect(state.user.some(row => row.login === 'rights_operator')).toBe(false);
+        expect(state.group.some(row => row.name === 'Группа')).toBe(false);
+        expect(foreign(state, ids)).toBe(before);
+        expect(journal.read()).toEqual({ pending: [], resources: [{ kind: 'device', id: other, projectId: previous.foreign }] });
+        const writes = state.writes.length;
+        await prepareEnvironment(page, target);
+        expect(state.writes.length).toBe(writes);
+      } finally {
+        for (const resource of journal.read().resources) journal.forget(resource.kind, resource.id);
+        for (const pending of journal.read().pending) journal.cancel(pending.token);
+      }
+    });
+    for (const mode of ['delete-failed', 'delete-kept']) test('Ошибка удаления останавливает пересоздание: ' + mode, async ({ page }) => {
+      const { state, target, ids } = await mockApp(page, mode);
+      const before = foreign(state, ids);
+      await expect(prepareEnvironment(page, target, { reset: true })).rejects.toThrow();
+      expect(state.writes.some(write => write.path.startsWith('/save_'))).toBe(false);
+      expect(foreign(state, ids)).toBe(before);
+    });
+    test('Пересоздание не выбирает чужую строку по другой колонке', async ({ page }) => {
+      const { state, target, ids } = await mockApp(page, 'existing');
+      state.project[0].extra = target.project;
+      state.group[0].extra = 'Группа';
+      const before = foreign(state, ids);
+      await prepareEnvironment(page, target, { reset: true });
+      expect(foreign(state, ids)).toBe(before);
+      expect(state.writes.filter(write => write.path.startsWith('/delete_')).flatMap(write => write.data.ids)).not.toContain(ids.foreign);
+    });
+    test('Пересоздание останавливается при совпадающем ID чужой строки', async ({ page }) => {
+      const { state, target, ids } = await mockApp(page, 'existing');
+      state.project[0].id = ids.project;
+      await expect(prepareEnvironment(page, target, { reset: true })).rejects.toThrow();
+      expect(state.writes).toEqual([]);
+    });
+    test('Пересоздание не принимает появившуюся запись за свою', async ({ page }) => {
+      const { state, target } = await mockApp(page, 'late-project');
+      await expect(prepareEnvironment(page, target, { reset: true })).rejects.toThrow(/появилась новая запись/);
+      expect(state.writes).toEqual([]);
+    });
+    test('Повреждённый журнал останавливает пересоздание до удаления', async ({ page }) => {
+      const { state, target } = await mockApp(page, 'existing');
+      const journal = newRecoveryJournal();
+      const token = journal.begin('device', [], {});
+      const before = readFileSync(journal.file);
+      writeFileSync(journal.file, '{');
+      try {
+        await expect(prepareEnvironment(page, target, { reset: true })).rejects.toThrow();
+        expect(state.writes).toEqual([]);
+      } finally { writeFileSync(journal.file, before); journal.cancel(token); }
     });
     test('Некорректный ID блокирует подготовку до удаления дублей', async ({ page }) => {
       const { state, target, ids } = await mockApp(page, 'duplicate-all');

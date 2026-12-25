@@ -17,3 +17,8 @@ test('Подготовить пользователя, группу, проек�
   await prepareEnvironment(page);
   console.log(`[Подготовка] Пользователь, группа, проект, права и вход проверены. Сохранений настроек: ${saves}.`);
 });
+
+test('Пересоздать подготовку и удалить зарезервированные данные', async ({ page }) => {
+  test.setTimeout(300_000);
+  await prepareEnvironment(page, undefined, { reset: true });
+});

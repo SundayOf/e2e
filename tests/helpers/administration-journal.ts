@@ -6,7 +6,8 @@ export type AdministrationIds = Record<'project' | 'user' | 'group', string>;
 
 function validateIds(ids: AdministrationIds) {
   if (!ids || Object.keys(ids).sort().join(',') !== 'group,project,user' ||
-    Object.values(ids).some(id => typeof id !== 'string' || (id !== '' && !/^[a-f\d]{32}$/i.test(id)))) {
+    Object.entries(ids).some(([kind, id]) => typeof id !== 'string' || (id !== '' && !/^[a-f\d]{32}$/i.test(id) &&
+      !(kind === 'project' && /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id)))))) {
     throw new Error('Некорректные ID в журнале очистки');
   }
 }

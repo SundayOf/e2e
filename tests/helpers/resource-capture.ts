@@ -94,6 +94,7 @@ export async function captureResources(context: BrowserContext, origin: string, 
       const response = await route.fetch({ maxRedirects: 0 });
       const data = await response.json();
       if (response.ok() && !data.error) {
+        if (kind === 'project' && !['string', 'number'].includes(typeof data[resourceKeys[kind]])) throw new Error('Invalid project response ID');
         journal.confirm(token, String(data[resourceKeys[kind]]), data.node_id || undefined);
       } else if (data.error) journal.cancel(token);
       else throw new Error(`Unconfirmed creation: ${kind}`);

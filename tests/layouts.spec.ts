@@ -1,4 +1,5 @@
 import { rememberCreated } from './helpers/owned';
+import { validId } from './helpers/recovery-journal';
 import type { Locator, Page, Request } from '@playwright/test';
 import { expect, test } from './helpers/test';
 import {
@@ -253,7 +254,7 @@ test('Изменение состава и размеров компоновщи
       if (new URL(request.url()).pathname === '/get_buffer_trend/') trendRequests++;
     });
     const projectId = new URL(page.url()).searchParams.get('project_id');
-    expect(projectId).toMatch(/^[a-f\d]{32}$/i);
+    expect(validId('project', projectId), 'ID текущего проекта').toBe(true);
     await target.goto(`/?project_id=${projectId}`);
     await expect.poll(() => target.evaluate(() => Boolean((window as unknown as {
       os?: { linkers?: { is_init?: boolean } };

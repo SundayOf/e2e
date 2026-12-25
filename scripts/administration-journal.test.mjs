@@ -34,6 +34,19 @@ test('Journal survives reopening and isolates servers and administrator accounts
   assert.deepEqual(other.read(), owned);
 });
 
+test('Numeric project IDs survive reopening without allowing numeric user or group IDs', t => {
+  const directory = fixture(t);
+  const journal = new AdministrationJournal(directory, scope);
+  const ids = { ...owned, project: '796' };
+  journal.write(ids);
+  assert.deepEqual(new AdministrationJournal(directory, scope).read(), ids);
+  for (const invalid of ['0', '-1', '1.5', '01', '9007199254740992']) {
+    assert.throws(() => journal.write({ ...ids, project: invalid }));
+  }
+  for (const kind of ['user', 'group']) assert.throws(() => journal.write({ ...ids, [kind]: '796' }));
+  assert.deepEqual(journal.read(), ids);
+});
+
 test('Invalid IDs, damaged metadata and foreign scope are rejected without changing the journal', t => {
   const journal = new AdministrationJournal(fixture(t), scope);
   journal.write(owned);
